@@ -7,7 +7,7 @@ type  ItemCardProps = {
    price: number | null;
    code: string | null;
    manufacturer: string | null;
-   item_description: string | null
+   item_description: string | null;
    current_stock: number | null;
    new_stock: number | null;
    total: number | null;
