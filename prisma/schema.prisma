@@ -1,0 +1,42 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+
+model Jaquar_Items {
+  id    Int     @id@default(autoincrement())
+  manufacturer String @default("Jaquar")
+  collection String? 
+  code String 
+  item_description  String?
+  price Int?
+  current_stock Int?
+  new_stock Int?
+  total Int?
+  Image_URL String?
+   
+}
+
+model Alca_Plast_Items {
+  id    Int     @id @default(autoincrement())
+  manufacturer String @default("Jaquar")
+  collection String? 
+  code String 
+  item_description  String?
+  price Int?
+  current_stock Int?
+  new_stock Int?
+  total Int?
+  Image_URL String?
+}
