@@ -49,3 +49,28 @@ const client = prisma as any
   
   return data
 }
+
+
+export async function fetchItemById(modelName: Prisma.ModelName, id: number) {
+  // Get the string name of the table (e.g., "user")
+//   const modelName = tableModelMap[tableEnum] as PrismaModels;
+const client = prisma as any
+  // Access the model dynamically using bracket notation
+
+  
+  const modelDelegate = client[modelName];
+
+  if (!modelDelegate) {
+    throw new Error(`Table model ${modelName} does not exist on Prisma client.`);
+  }
+
+  // Execute the query safely
+  // Note: TypeScript requires casting to 'any' here because it cannot predict 
+  // the exact return shape of an arbitrary table at compile time.
+  
+  const data = await (modelDelegate as any).findUnique({
+    where: { id: id }
+  });
+  
+  return data
+}

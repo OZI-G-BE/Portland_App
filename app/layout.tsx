@@ -4,6 +4,7 @@ import "./globals.css";
 import Image from "next/image";
 import Footer from "@/components/Footer/page";
 import Header from "@/components/Header/page";
+import FloatingCartButton from "./components/FloatingCartButton";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,6 +35,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <main className="grow">
           {children}
         </main>
+
+        <FloatingCartButton />
 
         {/* Footer */}
         <Footer />

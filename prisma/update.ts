@@ -10,16 +10,16 @@ const prisma = new PrismaClient({
 });
 
 type Product_items = {
-  id: number;
-  Manufacturer: string;
-  Collection: string;
-  Code: string;
-  Item_Description: string;
-  Price: number;
-  Current_Stock: number;
-  New_Stock: number;
-  Total: number;
-  Image_URL: string;
+  id: number|undefined;
+  Manufacturer: string|undefined;
+  Collection: string|undefined;
+  Code: string|undefined;
+  Item_Description: string|undefined;
+  Price: number|undefined;
+  Current_Stock: number|undefined;
+  New_Stock: number|undefined;
+  Total: number|undefined;
+  Image_URL: string|undefined;
 }
 
 function parseCsvFile(filePath: string): Promise<Product_items[]> {
@@ -52,7 +52,7 @@ async function main() {
     console.log('updating database...');
 
 
-const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - JAQUAR.csv';
+const csvFilePath = 'prisma\\csv\\alcaplast_item_descriptions.csv';
 const productItemsData = await parseCsvFile(csvFilePath);
 
 for (const item of productItemsData) {
@@ -62,15 +62,15 @@ for (const item of productItemsData) {
     continue;
   }
 
-    await prisma.jaquar_Items.updateMany({
+    await prisma.alca_Plast_Items.updateMany({
         where:{
             code:item.Code
         },
       data: { 
-        Image_URL: item.Image_URL}
+        item_description: item.Item_Description}
     });
 
-console.log(`Updated item with code: ${item.Code} with image URL: ${item.Image_URL}`);
+console.log(`Updated item with code: ${item.Code} new item descriptions`);
 
     
   }} catch (e) {

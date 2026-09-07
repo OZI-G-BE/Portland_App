@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 type  ItemCardProps = {
-
+  table: string | null
    id: number | null;
    collection: string | null;
    price: number | null;
@@ -15,7 +15,7 @@ type  ItemCardProps = {
 
 }
 
-export default async function ItemCard({ id , collection,  price,  code,   manufacturer, item_description , current_stock ,  new_stock ,total, Image_URL  }: ItemCardProps) {
+export default async function ItemCard({ table, id , collection,  price,  code,   manufacturer, item_description , current_stock ,  new_stock ,total, Image_URL  }: ItemCardProps) {
 
  const isValidUrl = Image_URL && Image_URL !== "undefined" && Image_URL.trim() !== "";
   const displayImage = isValidUrl ? Image_URL.trim() : "https://www.jaquar.com/images/thumbs/0057117_single-lever-basin-mixer-gold-bright-pvd_960.jpeg"; 
@@ -40,7 +40,7 @@ export default async function ItemCard({ id , collection,  price,  code,   manuf
               </div>
               <div className="flex items-center justify-between gap-3">
                 <strong className="text-xl">${price}</strong>
-               <Link href={`/productView/${code}+${manufacturer}`}
+               <Link href={`/products/productView/${code}+${table}+${id}`}
                
                >
                

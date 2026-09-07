@@ -3,6 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import ItemCard from '@/components/ItemCard/page';
 import { fetchTableData } from '@/components/functions/fetchTable';
 import Link from 'next/link';
+import BackButton from '@/components/BackBtn/page';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
@@ -52,7 +53,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
 // id.charAt(0).toUpperCase() + id.slice(1);
   return (
     <main className="max-w-5xl mx-auto px-5 py-12 md:py-16 bg-blue-50 dark:bg-zinc-900 min-h-screen">
-     
+     <BackButton fallbackUrl='../'/>
       <div className="flex justify-between gap-4 mb-6 md:flex-row flex-col md:items-end items-start">
         <div>
           <p className="m-0 mb-1.5 dark:text-zinc-100 text-slate-700 text-xs uppercase tracking-widest font-bold">Products</p>
@@ -65,7 +66,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
         
         
         {pageItems.map((item) => (
-          <ItemCard key={item.id} id={item.id}  collection={item.collection} price = {item.price} code = {item.code}  manufacturer={item.manufacturer} item_description ={item.item_description} current_stock = {item.current_stock}   new_stock = {item.new_stock}  total = {item.total} Image_URL={item.Image_URL} />
+          <ItemCard key ={item.id} id={item.id} table={id}  collection={item.collection} price = {item.price} code = {item.code}  manufacturer={item.manufacturer} item_description ={item.item_description} current_stock = {item.current_stock}   new_stock = {item.new_stock}  total = {item.total} Image_URL={item.Image_URL} />
         ))}
 
 

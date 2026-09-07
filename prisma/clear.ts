@@ -11,10 +11,14 @@ async function main() {
   console.log('🧹 Starting database cleanup...');
 
   // Deletes all records from the jaquarItems table
-  const result = await prisma.jaquarItems.deleteMany({});
-await prisma.$executeRawUnsafe(`ALTER SEQUENCE "JaquarItems_id_seq" RESTART WITH 1;`);
+  const result = await prisma.jaquar_Items.delete({
+    where:{
+            id:70
+        }
+  });
+// await prisma.$executeRawUnsafe(`ALTER SEQUENCE "JaquarItems_id_seq" RESTART WITH 1;`);
 
-  console.log(`✅ Table cleared! Deleted ${result.count} entries.`);
+  // console.log(`✅ Table cleared! Deleted ${result.count} entries.`);
 }
 
 main()

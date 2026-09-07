@@ -1,0 +1,72 @@
+'use server';
+
+import { cookies } from 'next/headers';
+import { revalidatePath } from 'next/cache';
+
+export interface CartItem {
+  productId: string;
+  name: string;
+  price: number;
+  image?: string;
+  quantity: number;
+}
+
+const CART_COOKIE = 'portland-cart';
+
+export async function addToCart(item: CartItem) {
+  if (!item.productId || !item.name || item.price < 0 || item.quantity < 1) {
+    throw new Error('Invalid cart item');
+  }
+
+  const cookieStore = await cookies();
+  const existing = cookieStore.get(CART_COOKIE)?.value;
+
+  let cart: CartItem[] = [];
+
+  if (existing) {
+    try {
+      cart = JSON.parse(existing);
+    } catch {
+      cart = [];
+    }
+  }
+
+  const existingItem = cart.find(
+    (cartItem) => cartItem.productId === item.productId,
+  );
+
+  if (existingItem) {
+    existingItem.quantity += item.quantity;
+  } else {
+    cart.push(item);
+  }
+
+  cookieStore.set(CART_COOKIE, JSON.stringify(cart), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 30,
+  });
+
+  revalidatePath('/cart');
+
+  return { success: true };
+}
+
+export async function clearCart() {
+  const cookieStore = await cookies();
+
+  cookieStore.set('portland-cart', '', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 0,
+  });
+
+  revalidatePath('/cart');
+  revalidatePath('/cart/checkout');
+
+  
+}
