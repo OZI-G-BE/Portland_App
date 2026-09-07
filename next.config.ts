@@ -94,7 +94,42 @@ const nextConfig: NextConfig = {
 
         
       },
-      
+      {
+        protocol: "https",
+        hostname: "www.alcadrain.com",
+        port: "",
+        pathname: "/images/stories/virtuemart/product/**",
+      },
+      {
+        protocol: "https",
+        hostname: "alcaplast.net.ua",
+        port: "",
+        pathname: "/image/cache/catalog/**",
+      },
+      {
+        protocol: "https",
+        hostname: "data.sanitino.eu",
+        port: "",
+        pathname: "/PRODUCT-82129/**",
+      },
+      {
+        protocol: "https",
+        hostname: "api.siko.sk",
+        port: "",
+        pathname: "/medias/**",
+      },
+      {
+        protocol: "https",
+        hostname: "avatars.mds.yandex.net",
+        port: "",
+        pathname: "/get-mpic/**",
+      },
+      {
+        protocol: "https",
+        hostname: "omnisan.storage.yandexcloud.net",
+        port: "",
+        pathname: "/4/crop/webp/900/netcat_files/multifile/553/29818/**",
+      },
     ]
 
   ,

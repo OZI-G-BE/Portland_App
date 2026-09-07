@@ -52,7 +52,7 @@ async function main() {
     console.log('updating database...');
 
 
-const csvFilePath = 'prisma\\csv\\alcaplast_item_descriptions.csv';
+const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - ALCA PLAST images.csv';
 const productItemsData = await parseCsvFile(csvFilePath);
 
 for (const item of productItemsData) {
@@ -67,7 +67,7 @@ for (const item of productItemsData) {
             code:item.Code
         },
       data: { 
-        item_description: item.Item_Description}
+        Image_URL: item.Image_URL}
     });
 
 console.log(`Updated item with code: ${item.Code} new item descriptions`);
