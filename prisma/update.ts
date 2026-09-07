@@ -67,10 +67,10 @@ for (const item of productItemsData) {
             code:item.Code
         },
       data: { 
-        Image_URL: item.Image_URL}
+        current_stock: item.Current_Stock}
     });
 
-console.log(`Updated item with code: ${item.Code} new item descriptions`);
+console.log(`Updated item with code: ${item.Code} new qty updated to ${item.Current_Stock}`);
 
     
   }} catch (e) {

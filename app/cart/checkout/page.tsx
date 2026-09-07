@@ -1,4 +1,3 @@
-
 import { cookies } from 'next/headers';
 import type { CartItem } from '@/app/actions/cart';
 import PrintInvoice from '@/components/printInvoice/page';
@@ -21,17 +20,17 @@ export default async function CheckoutPage() {
   );
 
   return (
-   
-   <main className="mx-auto max-w-4xl bg-white p-8 text-slate-900">
+    <main className="invoice-print-area mx-auto max-w-4xl bg-white p-8 text-slate-900">
       <div className="mb-8 flex items-start justify-between">
         <div>
           <h1 className="text-3xl font-bold">Invoice</h1>
           <p className="mt-2 text-sm text-slate-500">
             Invoice date: {new Date().toLocaleDateString()}
           </p>
-          </div>
-     <PrintInvoice cart={cart} subtotal={subtotal} />
-</div>
+        </div>
+        <PrintInvoice cart={cart} subtotal={subtotal} />
+      </div>
+
       {cart.length === 0 ? (
         <p>Your cart is empty.</p>
       ) : (
@@ -79,5 +78,6 @@ export default async function CheckoutPage() {
           </div>
         </>
       )}
-      </main>);
-      }
+    </main>
+  );
+}

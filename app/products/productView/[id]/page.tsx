@@ -37,6 +37,7 @@ interface Product {
   collection: string;
   manufacturer: string;
   images: string[];
+  maxQty: number;
 //   colors: string[];
 
 }
@@ -50,6 +51,7 @@ const MOCK_PRODUCT: Product = {
       images: [
     mainItem.Image_URL    
       ],
+      maxQty: mainItem.current_stock || 0,
     //   colors: ['Charcoal Black', 'Desert Tan', 'Olive Drab'],
     
       collection: "jax",

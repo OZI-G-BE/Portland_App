@@ -13,6 +13,7 @@ interface Product {
   collection: string;
   manufacturer: string;
   images: string[];
+  maxQty: number;
 //   colors: string[];
 
 }
@@ -32,6 +33,7 @@ export default function ProductView_CS({ mainItem }: { mainItem: any }) {
       images: [
     mainItem.Image_URL    
       ],
+      maxQty: mainItem.current_stock || 0,
     //   colors: ['Charcoal Black', 'Desert Tan', 'Olive Drab'],
     
       collection: "jax",
@@ -135,6 +137,7 @@ console.log(mainItem)
               <button
                 type="button"
                 onClick={incrementQuantity}
+                disabled={quantity >= product.maxQty}
                 className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-slate-800 text-xl font-medium transition-colors"
               >
                 &#43;
