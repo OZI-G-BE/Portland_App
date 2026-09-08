@@ -26,8 +26,8 @@
               <div>
                 <h3 className="font-semibold text-white mb-4">Contact</h3>
                 <ul className="space-y-2 text-sm">
-                  <li>Email: info@portland.com</li>
-                  <li>Phone: (555) 123-4567</li>
+                  <li>Email: dt@satkaygroup.com</li>
+                  <li>Phone: +234 810 626 4946</li>
                   <li className="flex gap-3 mt-4">
                     <a href="#" className="hover:text-white transition">Twitter</a>
                     <a href="#" className="hover:text-white transition">LinkedIn</a>

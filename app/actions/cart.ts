@@ -32,7 +32,8 @@ export async function addToCart(item: CartItem) {
 
   if (existing) {
     try {
-      cart = JSON.parse(existing);
+      const parsed = JSON.parse(existing);
+      cart = Array.isArray(parsed) ? parsed : [];
     } catch {
       cart = [];
     }
@@ -63,19 +64,14 @@ export async function addToCart(item: CartItem) {
   return { success: true };
 }
 
-export async function clearCart() {
+export async function clearCart(_formData: FormData): Promise<void> {
   const cookieStore = await cookies();
 
-  cookieStore.set('portland-cart', '', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 0,
-  });
+  cookieStore.delete(CART_COOKIE);
 
   revalidatePath('/cart');
   revalidatePath('/cart/checkout');
+  revalidatePath('/', 'layout');
 
-  
+  // return { success: true };
 }

@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import type { CartItem } from '@/app/actions/cart';
+import Image from 'next/image';
 import PrintInvoice from '@/components/printInvoice/page';
 import PaymentButton from './PaymentButton';
 import { getPaystackCurrency } from '@/lib/paystack';
@@ -29,6 +30,10 @@ export default async function CheckoutPage() {
 
   return (
     <main className="invoice-print-area mx-auto max-w-4xl bg-white p-8 text-slate-900">
+      <Image src="/portland_light_logo.jpeg" 
+              alt="Portland_Logo" 
+              width={150} 
+              height={40}  />
       <div className="mb-8 flex items-start justify-between">
         <div>
           <h1 className="text-3xl font-bold">Invoice</h1>
