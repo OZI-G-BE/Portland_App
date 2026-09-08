@@ -1,5 +1,12 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Payments
+
+The checkout uses Paystack. Copy `.env.example` to `.env.local` and set
+`PAYSTACK_SECRET_KEY` before running the app. The default currency is `NGN`;
+`PAYSTACK_CURRENCY` and `PAYSTACK_AMOUNT_MULTIPLIER` can be changed for a
+different Paystack-supported currency.
+
 ## Getting Started
 
 First, run the development server:

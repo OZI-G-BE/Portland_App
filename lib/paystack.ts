@@ -1,0 +1,139 @@
+import type { CartItem } from '@/app/actions/cart';
+
+const PAYSTACK_API_URL = 'https://api.paystack.co';
+
+export interface PaystackTransaction {
+  status: boolean;
+  message: string;
+  data?: {
+    authorization_url: string;
+    access_code: string;
+    reference: string;
+  };
+}
+
+export interface PaystackVerification {
+  status: boolean;
+  message: string;
+  data?: {
+    status: string;
+    reference: string;
+    amount: number;
+    currency: string;
+    gateway_response: string;
+  };
+}
+
+export function getPaystackCurrency() {
+  return process.env.PAYSTACK_CURRENCY || 'NGN';
+}
+
+export function getPaystackAmountMultiplier() {
+  const multiplier = Number(process.env.PAYSTACK_AMOUNT_MULTIPLIER || '100');
+
+  if (!Number.isInteger(multiplier) || multiplier < 1) {
+    throw new Error('PAYSTACK_AMOUNT_MULTIPLIER must be a positive integer');
+  }
+
+  return multiplier;
+}
+
+export function parseCart(rawCart: string | undefined): CartItem[] {
+  if (!rawCart) {
+    return [];
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawCart);
+  } catch {
+    throw new Error('The cart could not be read. Please rebuild your cart.');
+  }
+
+  if (!Array.isArray(parsed)) {
+    throw new Error('The cart is invalid. Please rebuild your cart.');
+  }
+
+  const cart = parsed.filter(isCartItem);
+  if (cart.length !== parsed.length) {
+      throw new Error('The cart contains invalid items. Please rebuild your cart.');
+  }
+
+  return cart;
+}
+
+function isCartItem(value: unknown): value is CartItem {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.productId === 'string' &&
+    typeof item.name === 'string' &&
+    typeof item.price === 'number' &&
+    Number.isFinite(item.price) &&
+    item.price >= 0 &&
+    typeof item.quantity === 'number' &&
+    Number.isInteger(item.quantity) &&
+    item.quantity >= 1
+  );
+}
+
+export function calculateCartTotal(cart: CartItem[]) {
+  return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+}
+
+function getSecretKey() {
+  const secretKey = process.env.PAYSTACK_SECRET_KEY;
+  if (!secretKey) {
+    throw new Error('PAYSTACK_SECRET_KEY is not configured');
+  }
+  return secretKey;
+}
+
+async function paystackRequest<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await fetch(`${PAYSTACK_API_URL}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${getSecretKey()}`,
+      'Content-Type': 'application/json',
+      ...init.headers,
+    },
+    cache: 'no-store',
+  });
+
+  const body = (await response.json()) as T;
+  if (!response.ok) {
+    throw new Error(`Paystack request failed with status ${response.status}`);
+  }
+
+  return body;
+}
+
+export function initializePaystackTransaction(input: {
+  email: string;
+  amount: number;
+  reference: string;
+  callbackUrl: string;
+  metadata: Record<string, unknown>;
+}) {
+  return paystackRequest<PaystackTransaction>('/transaction/initialize', {
+    method: 'POST',
+    body: JSON.stringify({
+      email: input.email,
+      amount: Math.round(input.amount * getPaystackAmountMultiplier()),
+      currency: getPaystackCurrency(),
+      reference: input.reference,
+      callback_url: input.callbackUrl,
+      metadata: input.metadata,
+    }),
+  });
+}
+
+export function verifyPaystackTransaction(reference: string) {
+  return paystackRequest<PaystackVerification>(
+    `/transaction/verify/${encodeURIComponent(reference)}`,
+    { method: 'GET' },
+  );
+}
