@@ -98,7 +98,10 @@ const MOCK_PRODUCT: Product = {
             ))}
           </div>
 
-          <ProductView_CS mainItem={mainItem}/>
+          <ProductView_CS
+            mainItem={mainItem}
+            productModel={table}
+          />
         </div>
 
 

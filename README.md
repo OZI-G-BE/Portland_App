@@ -7,6 +7,14 @@ The checkout uses Paystack. Copy `.env.example` to `.env.local` and set
 `PAYSTACK_CURRENCY` and `PAYSTACK_AMOUNT_MULTIPLIER` can be changed for a
 different Paystack-supported currency.
 
+Set the Paystack webhook URL to `/api/paystack/webhook` on your deployed
+application. Successful charges are recorded in Prisma and decrement stock
+idempotently by Paystack reference.
+
+Inventory product models are resolved dynamically from `productModel`. Any new
+inventory model used in the catalog must expose `id`, `current_stock`, and
+`total` fields so stock deductions remain compatible.
+
 ## Getting Started
 
 First, run the development server:

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { clearCart } from '@/app/actions/cart';
-import { verifyPaystackTransaction } from '@/lib/paystack';
+import { parseCart, verifyPaystackTransaction } from '@/lib/paystack';
+import { recordConfirmedOrder } from '@/lib/orders';
 
 export default async function PaymentCompletePage({
   searchParams,
@@ -20,9 +21,31 @@ export default async function PaymentCompletePage({
 
   try {
     const result = await verifyPaystackTransaction(reference);
-    const isSuccessful = result.status && result.data?.status === 'success';
+    const verifiedPayment = result.data;
+    const isSuccessful =
+      result.status && verifiedPayment?.status === 'success';
 
     if (isSuccessful) {
+      if (!verifiedPayment) {
+        throw new Error('Paystack payment details are missing');
+      }
+      const metadata = verifiedPayment.metadata;
+      const email = metadata?.customer_email;
+      const rawCart = metadata?.cart;
+      if (typeof email !== 'string' || !Array.isArray(rawCart)) {
+        throw new Error('Paystack payment metadata is incomplete');
+      }
+
+      const cart = parseCart(JSON.stringify(rawCart));
+      await recordConfirmedOrder(
+        {
+          reference,
+          amount: verifiedPayment.amount,
+          currency: verifiedPayment.currency,
+          email,
+        },
+        cart,
+      );
       await clearCart();
       title = 'Payment successful';
       message =

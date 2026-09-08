@@ -18,20 +18,34 @@ interface Product {
 
 }
 
+interface MainItem {
+  id: number;
+  item_description: string | null;
+  price: number | null;
+  Image_URL: string | null;
+  current_stock: number | null;
+}
+
 // 2. Mock Product Data
 
 
 
-export default function ProductView_CS({ mainItem }: { mainItem: any }) {
+export default function ProductView_CS({
+  mainItem,
+  productModel,
+}: {
+  mainItem: MainItem;
+productModel: string;
+}) {
     
 
     const MOCK_PRODUCT: Product = {
     id: 'prod_98723',
-    name: mainItem.item_description,
-      price: +mainItem.price || 0    ,
-      item_description: mainItem.item_description,
+      name: mainItem.item_description || 'Product',
+        price: mainItem.price || 0,
+        item_description: mainItem.item_description || 'Product',
       images: [
-    mainItem.Image_URL    
+      mainItem.Image_URL || ''
       ],
       maxQty: mainItem.current_stock || 0,
     //   colors: ['Charcoal Black', 'Desert Tan', 'Olive Drab'],
@@ -44,7 +58,9 @@ export default function ProductView_CS({ mainItem }: { mainItem: any }) {
 
   // use new function in fetchTables.ts to find the exact item using its id rather than its code
   const [product] = useState<Product>(MOCK_PRODUCT);
-  const [selectedImage, setSelectedImage] = useState<string>(mainItem.Image_URL);
+  const [selectedImage, setSelectedImage] = useState<string>(
+    mainItem.Image_URL || '',
+  );
 //   const [selectedColor, setSelectedColor] = useState<string>(MOCK_PRODUCT.colors[0]);
   const [quantity, setQuantity] = useState<number>(1);
   const [isAdding, setIsAdding] = useState<boolean>(false);
@@ -61,6 +77,7 @@ export default function ProductView_CS({ mainItem }: { mainItem: any }) {
     try {
       await addToCart({
         productId: String(mainItem.id),
+        productModel,
         name: product.name,
         price: product.price,
         image: selectedImage,

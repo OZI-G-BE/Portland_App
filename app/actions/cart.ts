@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 
 export interface CartItem {
   productId: string;
+  productModel: string;
   name: string;
   price: number;
   image?: string;
@@ -14,7 +15,13 @@ export interface CartItem {
 const CART_COOKIE = 'portland-cart';
 
 export async function addToCart(item: CartItem) {
-  if (!item.productId || !item.name || item.price < 0 || item.quantity < 1) {
+  if (
+    !item.productId ||
+    !item.productModel.trim() ||
+    !item.name ||
+    item.price < 0 ||
+    item.quantity < 1
+  ) {
     throw new Error('Invalid cart item');
   }
 
@@ -32,7 +39,9 @@ export async function addToCart(item: CartItem) {
   }
 
   const existingItem = cart.find(
-    (cartItem) => cartItem.productId === item.productId,
+    (cartItem) =>
+      cartItem.productId === item.productId &&
+      cartItem.productModel === item.productModel,
   );
 
   if (existingItem) {

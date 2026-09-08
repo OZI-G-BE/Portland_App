@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       metadata: {
         customer_email: email,
         item_count: cart.reduce((count, item) => count + item.quantity, 0),
+        cart,
       },
     });
 
