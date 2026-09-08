@@ -14,15 +14,13 @@ export async function GET(request: Request) {
 
   try {
     const result = await verifyPaystackTransaction(reference);
-    const successful =
-      result.status && result.data?.status === 'success';
 
-    if (successful) {
+    if (result.status && result.data?.status === 'success') {
       const cookieStore = await cookies();
       cookieStore.delete('portland-cart');
     }
   } catch (error) {
-    console.error('Paystack callback verification failed:', error);
+    console.error('Paystack callback failed:', error);
   }
 
   const completeUrl = new URL('/cart/checkout/complete', request.url);

@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { clearCart } from '@/app/actions/cart';
 import { parseCart, verifyPaystackTransaction } from '@/lib/paystack';
 import { recordConfirmedOrder } from '@/lib/orders';
 
@@ -46,7 +45,7 @@ export default async function PaymentCompletePage({
         },
         cart,
       );
-      await clearCart();
+
       title = 'Payment successful';
       message =
         'Your payment was confirmed by Paystack. We will process your order shortly.';

@@ -59,7 +59,7 @@ export async function recordConfirmedOrder(
     const customer = await transaction.customer.upsert({
       where: { email: payment.email },
       update: {},
-      create: { email: payment.email },
+      create: { name: payment.email, email: payment.email },
     });
 
     const order = await transaction.order.create({
