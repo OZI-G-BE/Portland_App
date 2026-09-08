@@ -1,4 +1,5 @@
 import type { CartItem } from '@/app/actions/cart';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const PAYSTACK_API_URL = 'https://api.paystack.co';
 
@@ -21,6 +22,25 @@ export interface PaystackVerification {
     amount: number;
     currency: string;
     gateway_response: string;
+    metadata?: {
+      customer_email?: string;
+      cart?: unknown;
+    };
+  };
+}
+
+export interface PaystackWebhookEvent {
+  event: string;
+  data: {
+    reference: string;
+    status: string;
+    amount: number;
+    currency: string;
+    customer?: { email?: string };
+    metadata?: {
+      customer_email?: string;
+      cart?: unknown;
+    };
   };
 }
 
@@ -70,6 +90,8 @@ function isCartItem(value: unknown): value is CartItem {
   const item = value as Record<string, unknown>;
   return (
     typeof item.productId === 'string' &&
+    typeof item.productModel === 'string' &&
+    item.productModel.trim().length > 0 &&
     typeof item.name === 'string' &&
     typeof item.price === 'number' &&
     Number.isFinite(item.price) &&
@@ -140,5 +162,18 @@ export function verifyPaystackTransaction(reference: string) {
   return paystackRequest<PaystackVerification>(
     `/transaction/verify/${encodeURIComponent(reference)}`,
     { method: 'GET' },
+  );
+}
+
+export function isValidPaystackSignature(payload: string, signature: string) {
+  const expected = createHmac('sha512', process.env.PAYSTACK_SECRET_KEY || '')
+    .update(payload)
+    .digest('hex');
+  const expectedBuffer = Buffer.from(expected);
+  const signatureBuffer = Buffer.from(signature);
+
+  return (
+    expectedBuffer.length === signatureBuffer.length &&
+    timingSafeEqual(expectedBuffer, signatureBuffer)
   );
 }

@@ -41,27 +41,34 @@ model Alca_Plast_Items {
   Image_URL String?
 }
 
-model Sold_Items {
-  id    Int     @id @default(autoincrement())
-  manufacturer String @default("Jaquar")
-  collection String? 
-  code String 
-  item_description  String?
-  price Int?
-  total Int?
-  Image_URL String?
-  date DateTime @default(now())
-  customerId Int
-  customer Customer @relation(fields: [customerId], references: [id])
-}
-
 model Customer {
-  id    Int     @id @default(autoincrement())
-  name String
-  email String @unique
-  phone String?
-  address String?
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  soldItems Sold_Items[] 
+  orders    Order[]
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  reference       String      @unique
+  customerId      Int
+  customer        Customer    @relation(fields: [customerId], references: [id])
+  amount          Int
+  currency        String
+  status          String
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id          Int      @id @default(autoincrement())
+  orderId     Int
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   Int
+  productModel String
+  name        String
+  unitPrice   Int
+  quantity    Int
 }
