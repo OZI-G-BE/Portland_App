@@ -2,6 +2,8 @@ import { cookies } from 'next/headers';
 import type { CartItem } from '@/app/actions/cart';
 import Image from 'next/image';
 import PrintInvoice from '@/components/printInvoice/page';
+import PaymentButton from './PaymentButton';
+import { getPaystackCurrency } from '@/lib/paystack';
 
 export default async function CheckoutPage() {
   const cookieStore = await cookies();
@@ -19,6 +21,12 @@ export default async function CheckoutPage() {
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
+  const currency = getPaystackCurrency();
+  const formatAmount = (amount: number) =>
+    new Intl.NumberFormat('en-NG', {
+      style: 'currency',
+      currency,
+    }).format(amount);
 
   return (
     <main className="invoice-print-area mx-auto max-w-4xl bg-white p-8 text-slate-900">
@@ -59,12 +67,12 @@ export default async function CheckoutPage() {
                 <div className="flex-1">
                   <h2 className="font-semibold">{item.name}</h2>
                   <p className="text-sm text-slate-500">
-                    ${item.price.toFixed(2)} × {item.quantity}
+                    {formatAmount(item.price)} × {item.quantity}
                   </p>
                 </div>
 
                 <p className="font-semibold">
-                  ${(item.price * item.quantity).toFixed(2)}
+                  {formatAmount(item.price * item.quantity)}
                 </p>
               </div>
             ))}
@@ -73,14 +81,15 @@ export default async function CheckoutPage() {
           <div className="mt-8 ml-auto max-w-xs space-y-2">
             <div className="flex justify-between">
               <span>Subtotal</span>
-              <span>${subtotal.toFixed(2)}</span>
+              <span>{formatAmount(subtotal)}</span>
             </div>
 
             <div className="flex justify-between border-t border-slate-200 pt-3 text-xl font-bold">
               <span>Total</span>
-              <span>${subtotal.toFixed(2)}</span>
+              <span>{formatAmount(subtotal)}</span>
             </div>
           </div>
+          <PaymentButton currency={currency} />
         </>
       )}
     </main>
