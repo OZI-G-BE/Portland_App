@@ -103,9 +103,14 @@ async function paystackRequest<T>(path: string, init: RequestInit): Promise<T> {
     cache: 'no-store',
   });
 
-  const body = (await response.json()) as T;
+  const body = (await response.json()) as T & { message?: string };
+
   if (!response.ok) {
-    throw new Error(`Paystack request failed with status ${response.status}`);
+    throw new Error(
+      `Paystack request failed with status ${response.status}: ${
+        body.message ?? 'Unknown Paystack error'
+      }`,
+    );
   }
 
   return body;

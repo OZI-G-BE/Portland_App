@@ -30,12 +30,25 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Your cart is empty.' }, { status: 400 });
     }
 
+    const total = calculateCartTotal(cart);
+
+    if (!Number.isFinite(total) || total <= 0) {
+      return NextResponse.json(
+        { error: 'The cart total must be greater than zero.' },
+        { status: 400 },
+      );
+    }
+
     const reference = `portland_${crypto.randomUUID()}`;
+
     const transaction = await initializePaystackTransaction({
       email,
-      amount: calculateCartTotal(cart),
+      amount: total,
       reference,
-      callbackUrl: new URL('/cart/checkout/complete', request.url).toString(),
+      callbackUrl: new URL(
+        '/api/paystack/callback',
+        request.url,
+      ).toString(),
       metadata: {
         customer_email: email,
         item_count: cart.reduce((count, item) => count + item.quantity, 0),

@@ -14,7 +14,14 @@ export interface CartItem {
 const CART_COOKIE = 'portland-cart';
 
 export async function addToCart(item: CartItem) {
-  if (!item.productId || !item.name || item.price < 0 || item.quantity < 1) {
+  if (
+    !item.productId ||
+    !item.name ||
+    !Number.isFinite(item.price) ||
+    item.price < 0 ||
+    !Number.isInteger(item.quantity) ||
+    item.quantity < 1
+  ) {
     throw new Error('Invalid cart item');
   }
 
@@ -25,14 +32,15 @@ export async function addToCart(item: CartItem) {
 
   if (existing) {
     try {
-      cart = JSON.parse(existing);
+      const parsed = JSON.parse(existing);
+      cart = Array.isArray(parsed) ? parsed : [];
     } catch {
       cart = [];
     }
   }
 
   const existingItem = cart.find(
-    (cartItem) => cartItem.productId === item.productId,
+    (cartItem) => cartItem.productId === item.productId
   );
 
   if (existingItem) {
@@ -54,19 +62,14 @@ export async function addToCart(item: CartItem) {
   return { success: true };
 }
 
-export async function clearCart() {
+export async function clearCart(_formData: FormData): Promise<void> {
   const cookieStore = await cookies();
 
-  cookieStore.set('portland-cart', '', {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: 0,
-  });
+  cookieStore.delete(CART_COOKIE);
 
   revalidatePath('/cart');
   revalidatePath('/cart/checkout');
+  revalidatePath('/', 'layout');
 
-  
+  // return { success: true };
 }

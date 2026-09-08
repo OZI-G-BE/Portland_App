@@ -23,7 +23,7 @@ export default async function PaymentCompletePage({
     const isSuccessful = result.status && result.data?.status === 'success';
 
     if (isSuccessful) {
-      await clearCart();
+  
       title = 'Payment successful';
       message =
         'Your payment was confirmed by Paystack. We will process your order shortly.';
