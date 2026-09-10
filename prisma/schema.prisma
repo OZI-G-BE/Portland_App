@@ -12,7 +12,55 @@ datasource db {
   provider = "postgresql"
 }
 
+enum UserRole {
+  admin
+}
 
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(admin)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Product {
+ id    Int     @id@default(autoincrement())
+  collection String? 
+  code String 
+  item_description  String?
+  price Int?
+  current_stock Int?
+  new_stock Int?
+  total Int?
+  Image_URL String?
+  
+  manufacturerId   Int
+  manufacturer     manufacturer @relation(fields: [manufacturerId], references: [id])
+
+  // Link to Category
+  categoryId       Int
+  category         category     @relation(fields: [categoryId], references: [id])
+
+  // Optional: Speeds up database queries when filtering by brand or category
+  @@index([manufacturerId])
+  @@index([categoryId])
+}
+
+model category {
+  id    Int     @id@default(autoincrement())
+  name String @unique
+  description String? 
+  products Product[]
+}
+
+model manufacturer {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique // e.g., "Jaquar" or "Alca Plast"
+  products Product[] // Virtual relation field: items made by this brand
+}
 
 model Jaquar_Items {
   id    Int     @id@default(autoincrement())
@@ -25,10 +73,10 @@ model Jaquar_Items {
   new_stock Int?
   total Int?
   Image_URL String?
-   
+  category String?
 }
 
-model Alca_Plast_Items {
+model Alca_Plast_Items {  
   id    Int     @id @default(autoincrement())
   manufacturer String @default("Jaquar")
   collection String? 
@@ -39,6 +87,7 @@ model Alca_Plast_Items {
   new_stock Int?
   total Int?
   Image_URL String?
+  category String?
 }
 
 

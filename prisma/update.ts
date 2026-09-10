@@ -52,7 +52,7 @@ async function main() {
     console.log('updating database...');
 
 
-const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - ALCA PLAST images.csv';
+const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - JAQUAR.csv';
 const productItemsData = await parseCsvFile(csvFilePath);
 
 for (const item of productItemsData) {
@@ -62,7 +62,7 @@ for (const item of productItemsData) {
     continue;
   }
 
-    await prisma.alca_Plast_Items.updateMany({
+    await prisma.jaquar_Items.updateMany({
         where:{
             code:item.Code
         },

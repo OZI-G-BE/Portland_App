@@ -7,14 +7,7 @@
                 <h3 className="font-semibold text-white mb-4">About Portland</h3>
                 <p className="text-sm">Clear and simple bathroom solutions for your home or business.</p>
               </div>
-              <div>
-                <h3 className="font-semibold text-white mb-4">Products</h3>
-                <ul className="space-y-2 text-sm">
-                  <li><a href="#" className="hover:text-white transition">Fixtures</a></li>
-                  <li><a href="#" className="hover:text-white transition">Accessories</a></li>
-                  <li><a href="#" className="hover:text-white transition">Design Ideas</a></li>
-                </ul>
-              </div>
+            
               <div>
                 <h3 className="font-semibold text-white mb-4">Support</h3>
                 <ul className="space-y-2 text-sm">

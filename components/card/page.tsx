@@ -1,22 +1,29 @@
 import Link from "next/link";
 
-export default function Card(props: { category: string; image: string; title: string }) {
+type CardProps = {
+  category: string;
+  title: string;
+  mark: string;
+  accent: string;
+};
+
+export default function Card({ category, title, mark, accent }: CardProps) {
   return (
-  <>  
-  <Link href={`/products/${props.category}`} className="no-underline">
-  <div className="max-w-sm rounded overflow-hidden shadow-lg bg-white dark:bg-zinc-800 my-5 transition-all duration-300 hover:shadow-2xl hover:scale-105 hover:bg-gray-50 dark:hover:bg-zinc-700 cursor-pointer">
-      <img className="w-full" src={props.image} alt="Card image" />
-      <div className="px-6 py-4 m-auto  ">
-        <div className="font-bold text-xl mb-2 text-gray-900 dark:text-gray-100">{props.title}</div>
-        <p className="text-gray-700 dark:text-gray-300 text-base">
-         browse our selection of {props.title.toLowerCase()} for your home or business
-        </p>
-      </div>
-      <div className="px-6 pt-4 pb-2">
-        {/* <span className="inline-block bg-gray-200 dark:bg-zinc-700 rounded-full px-3 py-1 text-sm font-semibold text-gray-700 dark:text-gray-300 mr-2 mb-2">
-           </span> */}
-           </div>
-           </div> 
-           </Link>
-  </>
-            )}
+    <Link href={`/products/${category}`} className="group block no-underline">
+      <article className="h-full overflow-hidden rounded-2xl bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl dark:bg-zinc-800">
+        <div className={`flex aspect-4/3 items-center justify-center bg-linear-to-br ${accent} p-6`}>
+          <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white/80 bg-white/10 text-3xl font-black tracking-wider text-white shadow-lg backdrop-blur-sm">
+            {mark}
+          </div>
+        </div>
+
+        <div className="px-6 py-5">
+          <h2 className="mb-2 text-2xl font-bold text-gray-900 dark:text-gray-100">{title}</h2>
+          <p className="text-base text-gray-700 dark:text-gray-300">
+            Browse our selection of {title.toLowerCase()} for your home or business.
+          </p>
+        </div>
+      </article>
+    </Link>
+  );
+}
