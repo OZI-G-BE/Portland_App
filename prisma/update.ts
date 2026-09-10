@@ -11,15 +11,16 @@ const prisma = new PrismaClient({
 
 type Product_items = {
   id: number|undefined;
-  Manufacturer: string|undefined;
-  Collection: string|undefined;
-  Code: string|undefined;
-  Item_Description: string|undefined;
-  Price: number|undefined;
-  Current_Stock: number|undefined;
-  New_Stock: number|undefined;
-  Total: number|undefined;
+  manufacturer: string|undefined;
+  collection: string|undefined;
+  code: string|undefined;
+  item_description: string|undefined;
+  price: number|undefined;
+  current_stock: number|undefined;
+  new_stock: number|undefined;
+  total: number|undefined;
   Image_URL: string|undefined;
+  category: string|undefined;
 }
 
 function parseCsvFile(filePath: string): Promise<Product_items[]> {
@@ -52,25 +53,25 @@ async function main() {
     console.log('updating database...');
 
 
-const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - JAQUAR.csv';
+const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - ALCA PLAST.csv';
 const productItemsData = await parseCsvFile(csvFilePath);
 
 for (const item of productItemsData) {
 
-  if (!item.Code) {
+  if (!item.code) {
     console.warn('Skipping item with missing or undefined Code');
     continue;
   }
 
-    await prisma.jaquar_Items.updateMany({
+    await prisma.alca_Plast_Items.updateMany({
         where:{
-            code:item.Code
+            code:item.code
         },
       data: { 
-        current_stock: item.Current_Stock}
+        category: item.category}
     });
 
-console.log(`Updated item with code: ${item.Code} new qty updated to ${item.Current_Stock}`);
+console.log(`Updated item with code: ${item.code} new category updated to ${item.category}`);
 
     
   }} catch (e) {

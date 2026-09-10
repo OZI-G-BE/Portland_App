@@ -9,23 +9,23 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
 });
 
-type Product_items = {
-  id: number;
+type CsvProductItem = {
   Manufacturer: string;
-  Collection: string;
-  Code: string;
-  Item_Description: string;
-  Price: number;
-  Current_Stock: number;
-  New_Stock: number;
-  Total: number;
-}
+  code: string;
+  'Item Description': string;
+  Price: number | null;
+  'Current Stock': number | null;
+  'New Stock': number | null;
+  Total: number | null;
+  Image_URL: string;
+  category: string;
+};
 
-function parseCsvFile(filePath: string): Promise<Product_items[]> {
+function parseCsvFile(filePath: string): Promise<CsvProductItem[]> {
   return new Promise((resolve, reject) => {
     const filestream = fs.createReadStream(filePath, 'utf8');
 
-    Papa.parse<Product_items>(filestream, {
+    Papa.parse<CsvProductItem>(filestream, {
       header: true,
       skipEmptyLines: true,
       dynamicTyping: true,
@@ -42,41 +42,41 @@ function parseCsvFile(filePath: string): Promise<Product_items[]> {
 
 async function main() {
   try {
-
-
-
     // Add your seed data here
-    console.log('Seeding database...');
+console.log('Seeding database...');
 
-    // Example with JaquarItems:
-    // const item = await prisma.jaquarItems.create({
-    //   data: {
-    //     // Add your JaquarItems fields here
-    //   },
-    // });
 
-const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms - JAQUAR.csv';
+const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - ALCA PLAST.csv';
 const productItemsData = await parseCsvFile(csvFilePath);
 
 for (const item of productItemsData) {
 
-    await prisma.jaquar_Items.create({
-      data: { 
-        code: item.Code, 
-        collection: item.Collection, 
-        item_description: item.Item_Description, 
-        price: item.Price, 
-        current_stock: item.Current_Stock, 
-        manufacturer: item.Manufacturer,
-        new_stock: item.New_Stock,
-        total: item.Total
+    await prisma.product.create({
+    data: {
+      code:item.code,
+      item_description: item['Item Description'],
+      price: item.Price,
+      current_stock: item['Current Stock'],
+      Image_URL: item.Image_URL,
+      total: item.Total,
+      new_stock: item['New Stock'],
+
+      // 1. Handle Manufacturer (Creates "Jaquar" since the table is empty)
+      manufacturer: {
+        connectOrCreate: {
+          where: { name: item.Manufacturer },
+          create: { name: item.Manufacturer }
+        }
+      },
+      // 2. Handle Category (Connects directly to your pre-existing category)
+      category: {
+        connect: { name: item.category } 
       }
-    });
-
-
-
-    console.log('Database seeded successfully');
-  }} catch (e) {
+    }
+  })
+}
+}
+ catch (e) {
     console.error(e);
     process.exit(1);
   } finally {
