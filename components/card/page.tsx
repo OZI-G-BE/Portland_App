@@ -9,7 +9,7 @@ type CardProps = {
 
 export default function Card({ category, title, mark, accent }: CardProps) {
   return (
-    <Link href={`/products/${category}`} className="group block no-underline">
+    <Link href={`/products/${encodeURIComponent(category)}`} className="group block no-underline">
       <article className="h-full overflow-hidden rounded-2xl bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl dark:bg-zinc-800">
         <div className={`flex aspect-4/3 items-center justify-center bg-linear-to-br ${accent} p-6`}>
           <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white/80 bg-white/10 text-3xl font-black tracking-wider text-white shadow-lg backdrop-blur-sm">

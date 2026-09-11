@@ -1,14 +1,33 @@
 import Card from "@/components/card/page";
+import { prisma } from "@/lib/prisma";
 
-const categories = [
-  { title: "Alca Plast", category: "Alca_Plast_Items", mark: "AP", accent: "from-cyan-500 to-blue-600" },
-  { title: "Jaquar", category: "Jaquar_Items", mark: "J", accent: "from-violet-500 to-fuchsia-600" },
-  { title: "Showers", category: "Showers", mark: "SH", accent: "from-sky-500 to-teal-500" },
-  { title: "Toilets", category: "Toilets", mark: "T", accent: "from-amber-500 to-orange-600" },
-  { title: "Accessories", category: "Accessories", mark: "A", accent: "from-emerald-500 to-green-600" },
+const accents = [
+  "from-cyan-500 to-blue-600",
+  "from-violet-500 to-fuchsia-600",
+  "from-sky-500 to-teal-500",
+  "from-amber-500 to-orange-600",
+  "from-emerald-500 to-green-600",
 ];
 
-export default function Home() {
+export default async function Home() {
+  const [manufacturers, categories] = await Promise.all([
+    prisma.manufacturer.findMany({ orderBy: { name: "asc" } }),
+    prisma.category.findMany({ orderBy: { name: "asc" } }),
+  ]);
+
+  const filters = [
+    ...manufacturers.map((manufacturer) => ({
+      title: manufacturer.name.replace(/_/g, " "),
+      filter: `manufacturer:${manufacturer.name}`,
+      mark: manufacturer.name.slice(0, 2).toUpperCase(),
+    })),
+    ...categories.map((category) => ({
+      title: category.name.replace(/_/g, " "),
+      filter: `category:${category.name}`,
+      mark: category.name.slice(0, 2).toUpperCase(),
+    })),
+  ];
+
   return (
     <main className="min-h-screen bg-gray-100 px-4 py-8 dark:bg-zinc-900">
       <div className="mx-auto max-w-6xl">
@@ -22,13 +41,13 @@ export default function Home() {
         </header>
 
         <section className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          {categories.map((item) => (
+          {filters.map((item, index) => (
             <Card
               key={item.title}
               title={item.title}
-              category={item.category}
+              category={item.filter}
               mark={item.mark}
-              accent={item.accent}
+              accent={accents[index % accents.length]}
             />
           ))}
         </section>

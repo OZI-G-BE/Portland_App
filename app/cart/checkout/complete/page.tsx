@@ -50,7 +50,9 @@ export default async function PaymentCompletePage({
       message =
         'Your payment was confirmed by Paystack. We will process your order shortly.';
     } else {
-      title = 'Payment not completed';
+      const paymentStatus = verifiedPayment?.status?.toLowerCase();
+      const paymentFailed = paymentStatus === 'failed' || paymentStatus === 'declined';
+      title = paymentFailed ? 'Payment failed to process' : 'Payment not completed';
       message =
         result.data?.gateway_response ||
         result.message ||
@@ -68,9 +70,14 @@ function PaymentResult({ title, message }: { title: string; message: string }) {
     <main className="mx-auto max-w-2xl p-8 text-center text-slate-100">
       <h1 className="text-3xl font-bold">{title}</h1>
       <p className="mt-4 text-slate-300">{message}</p>
-      <Link href="/" className="mt-8 inline-block rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white">
-        Return to store
-      </Link>
+      <div className="mt-8 flex justify-center gap-3">
+        <Link href="/cart" className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white">
+          Try again
+        </Link>
+        <Link href="/" className="rounded-lg border border-slate-500 px-6 py-3 font-semibold text-white">
+          Return to store
+        </Link>
+      </div>
     </main>
   );
 }

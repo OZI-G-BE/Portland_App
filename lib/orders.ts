@@ -8,41 +8,6 @@ type PaymentDetails = {
   email: string;
 };
 
-type InventoryDelegate = {
-  updateMany(args: {
-    where: {
-      id: number;
-      current_stock: { gte: number };
-    };
-    data: {
-      current_stock: { decrement: number };
-      total: { decrement: number };
-    };
-  }): Promise<{ count: number }>;
-};
-
-function getInventoryDelegate(
-  transaction: object,
-  productModel: string,
-): InventoryDelegate {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(productModel)) {
-    throw new Error(`Invalid product model: ${productModel}`);
-  }
-
-  const delegateName = productModel[0].toLowerCase() + productModel.slice(1);
-  const delegate = (transaction as Record<string, unknown>)[delegateName];
-
-  if (
-    !delegate ||
-    typeof delegate !== 'object' ||
-    typeof (delegate as { updateMany?: unknown }).updateMany !== 'function'
-  ) {
-    throw new Error(`Unknown product model: ${productModel}`);
-  }
-
-  return delegate as InventoryDelegate;
-}
-
 export async function recordConfirmedOrder(
   payment: PaymentDetails,
   cart: CartItem[],
@@ -87,10 +52,11 @@ export async function recordConfirmedOrder(
         throw new Error(`Invalid product ID for ${item.name}`);
       }
 
-      const updated = await getInventoryDelegate(
-        transaction,
-        item.productModel,
-      ).updateMany({
+      if (item.productModel !== 'Product') {
+        throw new Error(`Unknown product model: ${item.productModel}`);
+      }
+
+      const updated = await transaction.product.updateMany({
         where: { id: productId, current_stock: { gte: item.quantity } },
         data: {
           current_stock: { decrement: item.quantity },

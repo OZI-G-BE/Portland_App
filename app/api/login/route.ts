@@ -33,10 +33,17 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!user.emailVerifiedAt) {
+      return NextResponse.json(
+        { message: "Please verify your email before logging in." },
+        { status: 403 },
+      );
+    }
+
     const token = createSessionToken({
       email: user.email,
       name: user.name,
-      role: "admin",
+      role: user.role,
     });
 
     const response = NextResponse.json({
@@ -44,6 +51,7 @@ export async function POST(request: Request) {
       user: {
         email: user.email,
         name: user.name,
+        role: user.role,
       },
     });
 

@@ -11,6 +11,23 @@ Set the Paystack webhook URL to `/api/paystack/webhook` on your deployed
 application. Successful charges are recorded in Prisma and decrement stock
 idempotently by Paystack reference.
 
+## Account verification
+
+New accounts collect a phone number and home address, then receive a verification
+link before they can log in. Configure SMTP email delivery in `.env.local`:
+
+```text
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=your-smtp-user
+SMTP_PASSWORD=your-smtp-password
+SMTP_SECURE=false
+EMAIL_FROM=Portland <no-reply@example.com>
+```
+
+The verification link expires after 24 hours. Existing accounts are marked as
+verified when the onboarding migration is applied.
+
 Inventory product models are resolved dynamically from `productModel`. Any new
 inventory model used in the catalog must expose `id`, `current_stock`, and
 `total` fields so stock deductions remain compatible.

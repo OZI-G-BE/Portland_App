@@ -25,6 +25,16 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.products-menu {
+  display: none;
+}
+
+.products-dropdown:hover > .products-menu,
+.products-dropdown:focus-within > .products-menu,
+.products-dropdown[open] > .products-menu {
+  display: block;
+}
+
 @media print {
   @page {
     margin: 0;

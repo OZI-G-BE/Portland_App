@@ -2,11 +2,22 @@ import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import {
   calculateCartTotal,
+  getPaystackCurrency,
   initializePaystackTransaction,
   parseCart,
 } from '@/lib/paystack';
+import { getSession } from '@/lib/auth';
+import { recordConfirmedOrder } from '@/lib/orders';
 
 export async function POST(request: Request) {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: 'You must be signed in to purchase.' },
+      { status: 401 },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -32,14 +43,31 @@ export async function POST(request: Request) {
 
     const total = calculateCartTotal(cart);
 
-    if (!Number.isFinite(total) || total <= 0) {
+    if (!Number.isFinite(total) || total < 0) {
       return NextResponse.json(
-        { error: 'The cart total must be greater than zero.' },
+        { error: 'The cart total cannot be negative.' },
         { status: 400 },
       );
     }
 
     const reference = `portland_${crypto.randomUUID()}`;
+
+    if (total === 0) {
+      await recordConfirmedOrder(
+        {
+          reference,
+          amount: 0,
+          currency: getPaystackCurrency(),
+          email,
+        },
+        cart,
+      );
+      cookieStore.delete('portland-cart');
+
+      return NextResponse.json({
+        redirectUrl: `/cart/checkout/complete?reference=${encodeURIComponent(reference)}`,
+      });
+    }
 
     const transaction = await initializePaystackTransaction({
       email,
@@ -62,6 +90,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       authorizationUrl: transaction.data.authorization_url,
+      reference,
     });
   } catch (error) {
     console.error('Paystack initialization failed:', error);

@@ -31,7 +31,8 @@ export default function LoginPage() {
         throw new Error(data.message || "Login failed.");
       }
 
-      router.push("/admin");
+      const destination = data.user?.role === "customer" ? "/" : "/admin";
+      router.push(destination);
       router.refresh();
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Login failed.");
@@ -97,6 +98,9 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-sm text-gray-600 dark:text-gray-300">
+          Need an account? <Link href="/signup" className="font-medium text-cyan-600 hover:text-cyan-500">Create one</Link>
+        </p>
+        <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300">
           Need to go back? <Link href="/" className="font-medium text-cyan-600 hover:text-cyan-500">Return home</Link>
         </p>
       </div>

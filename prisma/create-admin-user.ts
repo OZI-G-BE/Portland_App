@@ -20,6 +20,7 @@ async function main() {
       name: "Portland Administrator",
       email,
       passwordHash,
+      emailVerifiedAt: new Date(),
       role: "admin",
     },
   });

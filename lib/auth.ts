@@ -6,7 +6,7 @@ import bcrypt from "bcrypt";
 export type SessionUser = {
   email: string;
   name: string;
-  role: "admin";
+  role: "admin" | "customer";
 };
 
 export const SESSION_COOKIE = "portland_session";
@@ -54,7 +54,7 @@ export function verifySessionToken(token: string | undefined): SessionUser | nul
 
   try {
     const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as SessionUser;
-    if (!parsed.email || !parsed.name || parsed.role !== "admin") {
+    if (!parsed.email || !parsed.name || (parsed.role !== "admin" && parsed.role !== "customer")) {
       return null;
     }
     return parsed;

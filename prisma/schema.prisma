@@ -14,16 +14,22 @@ datasource db {
 
 enum UserRole {
   admin
+  customer
 }
 
 model User {
-  id           Int      @id @default(autoincrement())
-  name         String
-  email        String   @unique
-  passwordHash String
-  role         UserRole @default(admin)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                         Int       @id @default(autoincrement())
+  name                       String
+  email                      String    @unique
+  passwordHash               String
+  phone                      String?
+  address                    String?
+  emailVerifiedAt            DateTime?
+  emailVerificationToken     String?   @unique
+  emailVerificationExpiresAt DateTime?
+  role                       UserRole  @default(customer)
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
 }
 
 model Product {

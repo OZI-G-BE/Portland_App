@@ -1,0 +1,32 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+export async function GET(request: Request) {
+  const token = new URL(request.url).searchParams.get("token");
+
+  if (!token) {
+    return NextResponse.redirect(new URL("/login?verified=invalid", request.url));
+  }
+
+  const user = await prisma.user.findFirst({
+    where: {
+      emailVerificationToken: token,
+      emailVerificationExpiresAt: { gt: new Date() },
+    },
+  });
+
+  if (!user) {
+    return NextResponse.redirect(new URL("/login?verified=invalid", request.url));
+  }
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      emailVerifiedAt: new Date(),
+      emailVerificationToken: null,
+      emailVerificationExpiresAt: null,
+    },
+  });
+
+  return NextResponse.redirect(new URL("/login?verified=success", request.url));
+}

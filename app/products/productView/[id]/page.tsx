@@ -1,16 +1,10 @@
 
 
-import { PrismaClient, Prisma } from '@/app/generated/prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
-import { fetchItemById, fetchTableData } from '@/components/functions/fetchTable';
+import { fetchProductById } from '@/components/functions/fetchTable';
 import Link from 'next/link';
 import Image from 'next/image';
 import ProductView_CS from '../clientSide';
 import BackButton from '@/components/BackBtn/page';
-
-const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL })
-});
 
 type ItemProps = {
   params: Promise<{ id: string }>;
@@ -21,13 +15,16 @@ type ItemProps = {
 export default async function ProductPage({params}: ItemProps) {
   
   const { id } = await params;
-  const item_signatures: string[] = id.split("%2B")
-  const itemCode: string = item_signatures[0]
-  const table: Prisma.ModelName = item_signatures[1] as Prisma.ModelName
-  const itemid: number = +item_signatures[2]
-  console.log(item_signatures)
-  const mainItem = await fetchItemById(table, itemid); 
-  console.log(mainItem)
+  const itemid = Number(id);
+
+  if (!Number.isInteger(itemid) || itemid < 1) {
+    return <p>Product not found.</p>;
+  }
+
+  const mainItem = await fetchProductById(itemid);
+  if (!mainItem) {
+    return <p>Product not found.</p>;
+  }
 
 interface Product {
   id: string;
@@ -45,11 +42,11 @@ interface Product {
 
 const MOCK_PRODUCT: Product = {
     id: 'prod_98723',
-    name: mainItem.item_description,
-      price: +mainItem.price || 0    ,
-      item_description: mainItem.item_description,
+    name: mainItem.item_description || 'Product',
+      price: mainItem.price || 0,
+      item_description: mainItem.item_description || 'Product',
       images: [
-    mainItem.Image_URL    
+    mainItem.Image_URL || '/placeholder.png'
       ],
       maxQty: mainItem.current_stock || 0,
     //   colors: ['Charcoal Black', 'Desert Tan', 'Olive Drab'],
@@ -100,7 +97,7 @@ const MOCK_PRODUCT: Product = {
 
           <ProductView_CS
             mainItem={mainItem}
-            productModel={table}
+            productModel="Product"
           />
         </div>
 

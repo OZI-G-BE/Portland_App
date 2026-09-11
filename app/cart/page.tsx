@@ -2,10 +2,14 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { clearCart } from '@/app/actions/cart';
 import type { CartItem } from '@/app/actions/cart';
+import { getPaystackCurrency } from '@/lib/paystack';
+import { getSession } from '@/lib/auth';
+import PaystackCheckoutButton from '@/app/cart/PaystackCheckoutButton';
 
 export default async function CartPage() {
   const cookieStore = await cookies();
   const rawCart = cookieStore.get('portland-cart')?.value;
+  const session = await getSession();
 
   let cart: CartItem[] = [];
 
@@ -15,73 +19,108 @@ export default async function CartPage() {
     cart = [];
   }
 
-  const total = cart.reduce(
+  const subtotal = cart.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
 
+  const currency = getPaystackCurrency();
+  const formatAmount = (amount: number) =>
+    new Intl.NumberFormat('en-NG', {
+      style: 'currency',
+      currency,
+    }).format(amount);
+
   return (
-    <main className="mx-auto max-w-4xl p-6 text-slate-100">
-      <h1 className="mb-8 text-3xl font-bold">Shopping Cart</h1>
+    <main className="mx-auto max-w-5xl p-6 text-slate-900 dark:text-slate-100">
+      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.22em] text-cyan-700 dark:text-cyan-300">
+              Cart
+            </p>
+            <h1 className="mt-2 text-3xl font-bold">Your order</h1>
+          </div>
 
-      {cart.length === 0 ? (
-        <p>Your cart is empty.</p>
-      ) : (
-        <>
-          <div className="space-y-4">
-            {cart.map((item) => (
-              <div
-                key={item.productId}
-                className="flex gap-4 rounded-lg border border-slate-700 p-4"
-              >
-                {item.image ? (
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="h-24 w-24 rounded-md object-cover"
-                  />
-                ) : (
-                  <div className="h-24 w-24 rounded-md bg-slate-800" />
-                )}
+          <form action={clearCart}>
+            <button
+              type="submit"
+              className="rounded-lg border border-red-500 px-4 py-2 text-sm font-semibold text-red-500 transition hover:bg-red-500/10"
+            >
+              Clear cart
+            </button>
+          </form>
+        </div>
 
-                <div className="flex-1">
-                  <h2 className="text-lg font-semibold">{item.name}</h2>
-                  <p className="text-slate-400">
-                    Quantity: {item.quantity}
-                  </p>
-                  <p className="mt-2 font-medium">
-                    ${(item.price * item.quantity).toFixed(2)}
-                  </p>
+        {cart.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-800/60">
+            <p className="text-lg font-medium">Your cart is empty.</p>
+            <Link href="/" className="mt-4 inline-block rounded-lg bg-cyan-600 px-4 py-2 font-semibold text-white hover:bg-cyan-700">
+              Continue shopping
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-8 lg:grid-cols-[1.5fr_0.9fr]">
+            <div className="space-y-4">
+              {cart.map((item) => (
+                <div
+                  key={item.productId}
+                  className="flex gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-zinc-700 dark:bg-zinc-800"
+                >
+                  {item.image ? (
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="h-24 w-24 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <div className="h-24 w-24 rounded-lg bg-slate-200 dark:bg-zinc-700" />
+                  )}
+
+                  <div className="flex-1">
+                    <h2 className="text-lg font-semibold">{item.name}</h2>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      Quantity: {item.quantity}
+                    </p>
+                    <p className="mt-3 font-semibold">
+                      {formatAmount(item.price * item.quantity)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <aside className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-zinc-700 dark:bg-zinc-800">
+              <h2 className="text-xl font-bold">Summary</h2>
+
+              <div className="mt-5 space-y-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-600 dark:text-slate-300">Subtotal</span>
+                  <span>{formatAmount(subtotal)}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-600 dark:text-slate-300">Delivery</span>
+                  <span>Calculated at checkout</span>
                 </div>
               </div>
-            ))}
+
+              <div className="mt-6 border-t border-slate-200 pt-4 dark:border-zinc-700">
+                <div className="flex items-center justify-between text-lg font-bold">
+                  <span>Total</span>
+                  <span>{formatAmount(subtotal)}</span>
+                </div>
+              </div>
+
+              <PaystackCheckoutButton
+                cart={cart}
+                currency={currency}
+                subtotal={subtotal}
+                customerEmail={session?.email ?? null}
+              />
+            </aside>
           </div>
-
-          <div className="mt-8 flex items-center justify-between border-t border-slate-700 pt-6">
-            <span className="text-xl font-semibold">
-              Total: ${total.toFixed(2)}
-            </span>
-
-            <div className="flex gap-3">
-              <form action={clearCart}>
-                <button
-                  type="submit"
-                  className="rounded-lg border border-red-500 px-6 py-3 font-semibold text-red-400 hover:bg-red-500/10"
-                >
-                  Clear Cart
-                </button>
-              </form>
-
-              <Link
-                href="/cart/checkout"
-                className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white hover:bg-indigo-700"
-              >
-                Checkout
-              </Link>
-            </div>
-          </div>
-        </>
-      )}
+        )}
+      </div>
     </main>
   );
 }
