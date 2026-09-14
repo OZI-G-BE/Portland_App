@@ -23,7 +23,7 @@ model User {
   email                      String    @unique
   passwordHash               String
   phone                      String?
-  address                    String?
+  address                    String[]  @default([])
   emailVerifiedAt            DateTime?
   emailVerificationToken     String?   @unique
   emailVerificationExpiresAt DateTime?
@@ -102,7 +102,7 @@ model Customer {
   name       String
   email      String       @unique
   phone      String?
-  address    String?
+  address    String[] @default([])
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
   orders     Order[]

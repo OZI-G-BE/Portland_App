@@ -38,7 +38,7 @@ export default async function ItemCard({ id , collection,  price,  code,   manuf
                 <span>{code}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <strong className="text-xl">${price}</strong>
+                <strong className="text-xl">₦{price?.toFixed(2)}</strong>
                <Link href={id ? `/products/productView/${id}` : '#'}
                
                >

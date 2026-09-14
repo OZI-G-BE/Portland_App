@@ -108,7 +108,7 @@ console.log(mainItem)
               {product.name}
             </h1>
             <p className="mt-4 text-3xl font-semibold text-slate-100">
-              ${(product.price * quantity).toFixed(2)}
+              ₦{(product.price * quantity).toFixed(2)}
             </p>
             <p className="mt-6 text-base leading-relaxed text-slate-100">
               {product.item_description}

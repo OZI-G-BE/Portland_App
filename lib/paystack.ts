@@ -24,6 +24,7 @@ export interface PaystackVerification {
     gateway_response: string;
     metadata?: {
       customer_email?: string;
+      delivery_address?: string;
       cart?: unknown;
     };
   };
@@ -39,6 +40,7 @@ export interface PaystackWebhookEvent {
     customer?: { email?: string };
     metadata?: {
       customer_email?: string;
+      delivery_address?: string;
       cart?: unknown;
     };
   };

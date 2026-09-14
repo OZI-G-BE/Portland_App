@@ -26,4 +26,5 @@ export async function updateOrderStatus(formData: FormData) {
 
   await prisma.order.update({ where: { id: orderId }, data: { status } });
   revalidatePath("/admin");
+  revalidatePath("/orders");
 }

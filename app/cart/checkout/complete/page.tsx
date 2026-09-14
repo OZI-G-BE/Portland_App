@@ -1,5 +1,9 @@
 import Link from 'next/link';
-import { parseCart, verifyPaystackTransaction } from '@/lib/paystack';
+import {
+  getPaystackAmountMultiplier,
+  parseCart,
+  verifyPaystackTransaction,
+} from '@/lib/paystack';
 import { recordConfirmedOrder } from '@/lib/orders';
 
 export default async function PaymentCompletePage({
@@ -30,6 +34,7 @@ export default async function PaymentCompletePage({
       }
       const metadata = verifiedPayment.metadata;
       const email = metadata?.customer_email;
+      const address = metadata?.delivery_address;
       const rawCart = metadata?.cart;
       if (typeof email !== 'string' || !Array.isArray(rawCart)) {
         throw new Error('Paystack payment metadata is incomplete');
@@ -39,9 +44,10 @@ export default async function PaymentCompletePage({
       await recordConfirmedOrder(
         {
           reference,
-          amount: verifiedPayment.amount,
+          amount: verifiedPayment.amount / getPaystackAmountMultiplier(),
           currency: verifiedPayment.currency,
           email,
+          address,
         },
         cart,
       );

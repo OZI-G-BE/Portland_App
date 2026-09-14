@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { recordConfirmedOrder } from '@/lib/orders';
 import {
   isValidPaystackSignature,
+  getPaystackAmountMultiplier,
   parseCart,
   type PaystackWebhookEvent,
 } from '@/lib/paystack';
@@ -35,9 +36,10 @@ export async function POST(request: Request) {
     await recordConfirmedOrder(
       {
         reference: event.data.reference,
-        amount: event.data.amount,
+        amount: event.data.amount / getPaystackAmountMultiplier(),
         currency: event.data.currency,
         email,
+        address: metadata?.delivery_address,
       },
       parseCart(JSON.stringify(metadata.cart)),
     );

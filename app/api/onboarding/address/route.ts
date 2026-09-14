@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "This onboarding link is invalid or expired." }, { status: 400 });
     }
 
-    await prisma.user.update({ where: { id: user.id }, data: { address } });
+    await prisma.user.update({ where: { id: user.id }, data: { address: [address] } });
 
     try {
       await sendVerificationEmail(user.email, user.name, token, request.url);

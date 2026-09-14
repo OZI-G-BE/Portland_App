@@ -4,12 +4,19 @@ import { clearCart } from '@/app/actions/cart';
 import type { CartItem } from '@/app/actions/cart';
 import { getPaystackCurrency } from '@/lib/paystack';
 import { getSession } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
 import PaystackCheckoutButton from '@/app/cart/PaystackCheckoutButton';
 
 export default async function CartPage() {
   const cookieStore = await cookies();
   const rawCart = cookieStore.get('portland-cart')?.value;
   const session = await getSession();
+  const user = session
+    ? await prisma.user.findUnique({
+        where: { email: session.email },
+        select: { address: true },
+      })
+    : null;
 
   let cart: CartItem[] = [];
 
@@ -116,6 +123,7 @@ export default async function CartPage() {
                 currency={currency}
                 subtotal={subtotal}
                 customerEmail={session?.email ?? null}
+                addresses={user?.address ?? []}
               />
             </aside>
           </div>

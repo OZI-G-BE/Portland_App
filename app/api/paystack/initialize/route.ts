@@ -8,6 +8,7 @@ import {
 } from '@/lib/paystack';
 import { getSession } from '@/lib/auth';
 import { recordConfirmedOrder } from '@/lib/orders';
+import { prisma } from '@/lib/prisma';
 
 export async function POST(request: Request) {
   const session = await getSession();
@@ -29,13 +30,29 @@ export async function POST(request: Request) {
     body && typeof body === 'object' && 'email' in body && typeof body.email === 'string'
       ? body.email.trim()
       : '';
+  const address =
+    body && typeof body === 'object' && 'address' in body && typeof body.address === 'string'
+      ? body.address.trim()
+      : '';
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 });
   }
 
+  if (!address) {
+    return NextResponse.json({ error: 'Select a delivery address.' }, { status: 400 });
+  }
+
   try {
     const cookieStore = await cookies();
+    const user = await prisma.user.findUnique({
+      where: { email: session.email },
+      select: { address: true },
+    });
+    if (!user?.address.includes(address)) {
+      return NextResponse.json({ error: 'Select a saved delivery address.' }, { status: 400 });
+    }
+
     const cart = parseCart(cookieStore.get('portland-cart')?.value);
     if (cart.length === 0) {
       return NextResponse.json({ error: 'Your cart is empty.' }, { status: 400 });
@@ -59,6 +76,7 @@ export async function POST(request: Request) {
           amount: 0,
           currency: getPaystackCurrency(),
           email,
+          address,
         },
         cart,
       );
@@ -79,6 +97,7 @@ export async function POST(request: Request) {
       ).toString(),
       metadata: {
         customer_email: email,
+        delivery_address: address,
         item_count: cart.reduce((count, item) => count + item.quantity, 0),
         cart,
       },

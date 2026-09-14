@@ -6,6 +6,7 @@ type PaymentDetails = {
   amount: number;
   currency: string;
   email: string;
+  address?: string;
 };
 
 export async function recordConfirmedOrder(
@@ -23,8 +24,12 @@ export async function recordConfirmedOrder(
 
     const customer = await transaction.customer.upsert({
       where: { email: payment.email },
-      update: {},
-      create: { name: payment.email, email: payment.email },
+      update: payment.address ? { address: { push: payment.address } } : {},
+      create: {
+        name: payment.email,
+        email: payment.email,
+        address: payment.address ? [payment.address] : [],
+      },
     });
 
     const order = await transaction.order.create({

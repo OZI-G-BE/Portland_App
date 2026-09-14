@@ -1,7 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import type { CartItem } from '@/app/actions/cart';
 
 export default function PaystackCheckoutButton({
@@ -9,74 +8,36 @@ export default function PaystackCheckoutButton({
   currency,
   subtotal,
   customerEmail,
+  addresses,
 }: {
   cart: CartItem[];
   currency: string;
   subtotal: number;
   customerEmail: string | null;
+  addresses: string[];
 }) {
-  const router = useRouter();
   const [email, setEmail] = useState(customerEmail || '');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [paymentReference, setPaymentReference] = useState<string | null>(null);
-  const [paymentState, setPaymentState] = useState<'pending' | 'success' | 'failed' | null>(null);
-
-  useEffect(() => {
-    if (!paymentReference || paymentState !== 'pending') {
-      return;
-    }
-
-    const interval = window.setInterval(async () => {
-      try {
-        const response = await fetch(
-          `/api/paystack/status?reference=${encodeURIComponent(paymentReference)}`,
-          { cache: 'no-store' },
-        );
-        const result = (await response.json()) as {
-          status?: 'success' | 'failed' | 'pending';
-          message?: string;
-        };
-
-        if (result.status === 'success') {
-          setPaymentState('success');
-          setIsLoading(false);
-          router.refresh();
-        } else if (result.status === 'failed') {
-          setPaymentState('failed');
-          setIsLoading(false);
-          setError(result.message || 'The payment was declined. Please try again.');
-        }
-      } catch {
-        // Keep polling while the payment window is still processing.
-      }
-    }, 3000);
-
-    return () => window.clearInterval(interval);
-  }, [paymentReference, paymentState, router]);
-
+  const [savedAddresses, setSavedAddresses] = useState(addresses);
+  const [selectedAddress, setSelectedAddress] = useState(addresses[0] || '');
+  const [newAddress, setNewAddress] = useState('');
+  const [isAddingAddress, setIsAddingAddress] = useState(false);
   async function handlePaystack() {
     setError('');
-    setIsLoading(true);
-    setPaymentState(null);
 
-    const paymentWindow = window.open(
-      '',
-      'portland_paystack_checkout',
-      'popup=yes,width=520,height=720,resizable=yes,scrollbars=yes',
-    );
-
-    if (!paymentWindow) {
-      setIsLoading(false);
-      setError('Please allow pop-ups to open the Paystack payment window.');
+    if (!selectedAddress) {
+      setError('Select or add a delivery address before continuing.');
       return;
     }
+
+    setIsLoading(true);
 
     try {
       const response = await fetch('/api/paystack/initialize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, address: selectedAddress }),
       });
 
       const result = (await response.json()) as {
@@ -87,34 +48,55 @@ export default function PaystackCheckoutButton({
       };
 
       if (!response.ok || (!result.authorizationUrl && !result.redirectUrl)) {
-        paymentWindow.close();
         throw new Error(result.error || 'Unable to start payment.');
       }
 
-      if (result.redirectUrl) {
-        paymentWindow.close();
-        setPaymentState('success');
-        setIsLoading(false);
-        router.refresh();
-        return;
-      }
-
-      if (!result.reference) {
-        paymentWindow.close();
-        throw new Error('Paystack did not return a transaction reference.');
-      }
-
-      paymentWindow.location.href = result.authorizationUrl!;
-      setPaymentReference(result.reference);
-      setPaymentState('pending');
+      window.location.assign(result.authorizationUrl || result.redirectUrl!);
     } catch (paymentError) {
       setError(
         paymentError instanceof Error
           ? paymentError.message
           : 'Unable to start payment. Please try again.',
       );
-      paymentWindow.close();
       setIsLoading(false);
+    }
+  }
+
+  async function handleAddAddress() {
+    const address = newAddress.trim();
+    if (!address) {
+      setError('Enter an address before saving it.');
+      return;
+    }
+
+    setError('');
+    setIsAddingAddress(true);
+
+    try {
+      const response = await fetch('/api/account/addresses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address }),
+      });
+      const result = (await response.json()) as { address?: string; message?: string };
+
+      if (!response.ok || !result.address) {
+        throw new Error(result.message || 'Unable to save this address.');
+      }
+
+      setSavedAddresses((current) =>
+        current.includes(result.address!) ? current : [...current, result.address!],
+      );
+      setSelectedAddress(result.address);
+      setNewAddress('');
+    } catch (addressError) {
+      setError(
+        addressError instanceof Error
+          ? addressError.message
+          : 'Unable to save this address.',
+      );
+    } finally {
+      setIsAddingAddress(false);
     }
   }
 
@@ -136,6 +118,44 @@ export default function PaystackCheckoutButton({
 
   return (
     <div className="mt-6 space-y-4 border-t border-slate-200 pt-4 dark:border-zinc-700">
+      <div>
+        <label htmlFor="delivery-address" className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+          Delivery address
+        </label>
+        {savedAddresses.length > 0 ? (
+          <select
+            id="delivery-address"
+            value={selectedAddress}
+            onChange={(event) => setSelectedAddress(event.target.value)}
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+          >
+            <option value="">Select an address</option>
+            {savedAddresses.map((address) => (
+              <option key={address} value={address}>{address}</option>
+            ))}
+          </select>
+        ) : (
+          <p className="text-sm text-slate-500 dark:text-slate-400">No saved addresses yet.</p>
+        )}
+        <div className="mt-3 flex gap-2">
+          <input
+            type="text"
+            value={newAddress}
+            onChange={(event) => setNewAddress(event.target.value)}
+            placeholder="Add a new delivery address"
+            className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+          />
+          <button
+            type="button"
+            onClick={handleAddAddress}
+            disabled={isAddingAddress}
+            className="rounded-lg border border-cyan-600 px-3 py-2 text-sm font-semibold text-cyan-700 hover:bg-cyan-50 disabled:opacity-60 dark:text-cyan-300 dark:hover:bg-cyan-950/40"
+          >
+            {isAddingAddress ? 'Saving...' : 'Save'}
+          </button>
+        </div>
+      </div>
+
       <div>
         <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
           Email for receipt
@@ -164,16 +184,6 @@ export default function PaystackCheckoutButton({
       </button>
 
       {error ? <p className="text-sm text-red-500">{error}</p> : null}
-      {paymentState === 'pending' ? (
-        <p className="text-sm text-slate-600 dark:text-slate-300">
-          Complete payment in the Paystack window. This page will update automatically.
-        </p>
-      ) : null}
-      {paymentState === 'success' ? (
-        <p className="text-sm text-green-600 dark:text-green-400">
-          Payment successful. Your order is being finalized.
-        </p>
-      ) : null}
     </div>
   );
 }
