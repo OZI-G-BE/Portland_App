@@ -45,9 +45,7 @@ export default function LoginPage() {
     <main className="flex min-h-[70vh] items-center justify-center bg-gray-100 px-4 py-12 dark:bg-zinc-900">
       <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
         <div className="mb-8 text-center">
-          <p className="text-sm font-medium uppercase tracking-[0.25em] text-cyan-700 dark:text-cyan-300">
-            Portland Admin
-          </p>
+        
           <h1 className="mt-3 text-3xl font-bold text-gray-900 dark:text-white">Sign in</h1>
         </div>
 
