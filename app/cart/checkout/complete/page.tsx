@@ -66,14 +66,14 @@ export default async function PaymentCompletePage({
 
 function PaymentResult({ title, message }: { title: string; message: string }) {
   return (
-    <main className="mx-auto max-w-2xl p-8 text-center text-slate-100">
+    <main className="mx-auto max-w-2xl p-8 text-center text-slate-900 dark:text-slate-100">
       <h1 className="text-3xl font-bold">{title}</h1>
-      <p className="mt-4 text-slate-300">{message}</p>
+      <p className="mt-4 text-slate-600 dark:text-slate-300">{message}</p>
       <div className="mt-8 flex justify-center gap-3">
         <Link href="/cart" className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white">
           Try again
         </Link>
-        <Link href="/" className="rounded-lg border border-slate-500 px-6 py-3 font-semibold text-white">
+        <Link href="/" className="rounded-lg border border-slate-400 px-6 py-3 font-semibold text-slate-900 dark:border-slate-500 dark:text-white">
           Return to store
         </Link>
       </div>

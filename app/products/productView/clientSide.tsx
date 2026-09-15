@@ -102,13 +102,13 @@ console.log(mainItem)
      {/* Right Column: Product Details & Buying Options */}
         <div className="flex flex-col justify-between">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-100 sm:text-4xl">
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-4xl">
               {product.name}
             </h1>
-            <p className="mt-4 text-3xl font-semibold text-slate-100">
+            <p className="mt-4 text-3xl font-semibold text-slate-900 dark:text-slate-100">
               ₦{(product.price * quantity).toFixed(2)}
             </p>
-            <p className="mt-6 text-base leading-relaxed text-slate-100">
+            <p className="mt-6 text-base leading-relaxed text-slate-700 dark:text-slate-100">
               {product.item_description}
             </p>
 
