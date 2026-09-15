@@ -25,7 +25,7 @@ export default async function FloatingCheckoutButton() {
 
   return (
     <Link
-      href="/cart/checkout"
+      href="/cart"
       className="fixed bottom-6 right-6 z-50 rounded-full bg-indigo-600 px-6 py-3 font-semibold text-white shadow-lg transition hover:bg-indigo-700"
       aria-label="Go to checkout"
     >

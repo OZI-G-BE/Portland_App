@@ -34,6 +34,8 @@ export async function POST(request: Request) {
       );
     }
 
+    // Store only a random, expiring capability. The account cannot log in
+    // until this token is redeemed by the email verification route.
     const verificationToken = randomBytes(32).toString("hex");
     await prisma.user.create({
       data: {

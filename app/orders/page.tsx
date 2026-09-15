@@ -16,6 +16,8 @@ export default async function OrdersPage() {
     redirect("/login");
   }
 
+  // Customer ownership is derived from the signed session email; the page
+  // never accepts an order/customer identifier from the URL.
   const customer = await prisma.customer.findUnique({
     where: { email: session.email },
     include: {
@@ -59,6 +61,7 @@ export default async function OrdersPage() {
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Order {order.reference.slice(-12)}</p>
                     <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Placed {formatDate(order.createdAt)}</p>
+                      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Deliver to {order.deliveryAddress}</p>
                   </div>
                   <span className={`rounded-full px-3 py-1 text-sm font-semibold ${isCancelled ? "bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300" : "bg-cyan-100 text-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-300"}`}>
                     {statusLabels[status] || order.status}

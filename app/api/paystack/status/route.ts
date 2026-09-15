@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { verifyPaystackTransaction } from '@/lib/paystack';
+import { prisma } from '@/lib/prisma';
 
 export async function GET(request: Request) {
   const session = await getSession();
@@ -11,6 +12,16 @@ export async function GET(request: Request) {
   const reference = new URL(request.url).searchParams.get('reference');
   if (!reference) {
     return NextResponse.json({ error: 'A payment reference is required.' }, { status: 400 });
+  }
+
+  // Do not allow a customer to probe payment references belonging to another
+  // account; admins may inspect any intent for operational support.
+  const intent = await prisma.checkoutIntent.findUnique({
+    where: { reference },
+    select: { userEmail: true },
+  });
+  if (!intent || (session.role !== 'admin' && intent.userEmail !== session.email)) {
+    return NextResponse.json({ error: 'Payment reference not found.' }, { status: 404 });
   }
 
   try {

@@ -1,7 +1,6 @@
 
 
 import { fetchProductById } from '@/components/functions/fetchTable';
-import Link from 'next/link';
 import Image from 'next/image';
 import ProductView_CS from '../clientSide';
 import BackButton from '@/components/BackBtn/page';

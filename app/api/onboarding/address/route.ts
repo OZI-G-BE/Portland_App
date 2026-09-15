@@ -23,6 +23,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "This onboarding link is invalid or expired." }, { status: 400 });
     }
 
+    // The signup token temporarily authorizes this pre-login onboarding step.
+    // The address is saved before email delivery so SMTP failure is recoverable.
     await prisma.user.update({ where: { id: user.id }, data: { address: [address] } });
 
     try {

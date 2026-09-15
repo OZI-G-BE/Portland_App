@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
 import { addToCart } from '@/app/actions/cart';
 // 1. Type Definitions
 interface Product {
@@ -58,7 +56,7 @@ productModel: string;
 
   // use new function in fetchTables.ts to find the exact item using its id rather than its code
   const [product] = useState<Product>(MOCK_PRODUCT);
-  const [selectedImage, setSelectedImage] = useState<string>(
+  const [selectedImage] = useState<string>(
     mainItem.Image_URL || '',
   );
 //   const [selectedColor, setSelectedColor] = useState<string>(MOCK_PRODUCT.colors[0]);

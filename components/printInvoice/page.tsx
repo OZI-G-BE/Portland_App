@@ -1,8 +1,11 @@
 'use client';
+
+import type { CartItem } from '@/app/actions/cart';
   
-export default function PrintInvoice({ cart, subtotal }: { cart: any[]; subtotal: number }) {
+export default function PrintInvoice({ cart, subtotal }: { cart: CartItem[]; subtotal: number }) {
   return (
 <div>
+  <span className="sr-only">{cart.length} items, subtotal {subtotal}</span>
         
 
         <button

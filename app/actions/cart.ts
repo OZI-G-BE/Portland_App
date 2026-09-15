@@ -15,6 +15,8 @@ export interface CartItem {
 const CART_COOKIE = 'portland-cart';
 
 export async function addToCart(item: CartItem) {
+  // The cookie is only a shopping-session transport. Checkout must re-read
+  // products and prices from Prisma before any payment is initialized.
   if (
     !item.productId ||
     !item.productModel.trim() ||
@@ -52,6 +54,8 @@ export async function addToCart(item: CartItem) {
   }
 
   cookieStore.set(CART_COOKIE, JSON.stringify(cart), {
+    // httpOnly prevents browser scripts from editing the cookie directly;
+    // the checkout route still treats all cookie values as untrusted input.
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
@@ -65,6 +69,7 @@ export async function addToCart(item: CartItem) {
 }
 
 export async function clearCart(_formData: FormData): Promise<void> {
+  void _formData;
   const cookieStore = await cookies();
 
   cookieStore.delete(CART_COOKIE);

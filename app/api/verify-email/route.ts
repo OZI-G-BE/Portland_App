@@ -8,6 +8,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login?verified=invalid", request.url));
   }
 
+  // The token is single-use: it is cleared immediately after verification.
   const user = await prisma.user.findFirst({
     where: {
       emailVerificationToken: token,

@@ -8,6 +8,8 @@ export async function GET() {
     return NextResponse.json({ message: "You must be signed in." }, { status: 401 });
   }
 
+  // Resolve addresses by the signed-in session, never by an email supplied by
+  // the browser, to prevent cross-account address reads or writes.
   const user = await prisma.user.findUnique({
     where: { email: session.email },
     select: { address: true },

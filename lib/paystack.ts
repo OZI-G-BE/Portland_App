@@ -51,6 +51,8 @@ export function getPaystackCurrency() {
 }
 
 export function getPaystackAmountMultiplier() {
+  // Paystack expects minor currency units (kobo for NGN), while the app's
+  // database and UI use naira. Keep this conversion at the provider boundary.
   const multiplier = Number(process.env.PAYSTACK_AMOUNT_MULTIPLIER || '100');
 
   if (!Number.isInteger(multiplier) || multiplier < 1) {
@@ -61,6 +63,8 @@ export function getPaystackAmountMultiplier() {
 }
 
 export function parseCart(rawCart: string | undefined): CartItem[] {
+  // This validates the shape of legacy/fallback cart data; it does not make
+  // client-provided prices authoritative for payment.
   if (!rawCart) {
     return [];
   }
@@ -117,6 +121,7 @@ function getSecretKey() {
 }
 
 async function paystackRequest<T>(path: string, init: RequestInit): Promise<T> {
+  // Keep the secret key server-side and disable caching for payment responses.
   const response = await fetch(`${PAYSTACK_API_URL}${path}`, {
     ...init,
     headers: {

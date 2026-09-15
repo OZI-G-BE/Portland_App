@@ -14,7 +14,7 @@ type  ItemCardProps = {
 
 }
 
-export default async function ItemCard({ id , collection,  price,  code,   manufacturer, item_description , current_stock ,  new_stock ,total, Image_URL  }: ItemCardProps) {
+export default async function ItemCard({ id , collection,  price,  code,   manufacturer, item_description, Image_URL }: ItemCardProps) {
 
  const isValidUrl = Image_URL && Image_URL !== "undefined" && Image_URL.trim() !== "";
   const displayImage = isValidUrl ? Image_URL.trim() : "https://www.jaquar.com/images/thumbs/0057117_single-lever-basin-mixer-gold-bright-pvd_960.jpeg"; 

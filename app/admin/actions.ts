@@ -24,6 +24,8 @@ export async function updateOrderStatus(formData: FormData) {
     throw new Error("Invalid order status update.");
   }
 
+  // Re-check the role inside the server action; hiding the admin link is not
+  // an authorization boundary.
   await prisma.order.update({ where: { id: orderId }, data: { status } });
   revalidatePath("/admin");
   revalidatePath("/orders");

@@ -55,9 +55,12 @@ export default async function CheckoutPage() {
                 className="flex items-center gap-4 py-4"
               >
                 {item.image ? (
-                  <img
+                  <Image
                     src={item.image}
                     alt={item.name}
+                    width={80}
+                    height={80}
+                    unoptimized
                     className="h-20 w-20 rounded-md object-cover"
                   />
                 ) : (

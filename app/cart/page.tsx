@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { cookies } from 'next/headers';
 import { clearCart } from '@/app/actions/cart';
 import type { CartItem } from '@/app/actions/cart';
@@ -75,9 +76,12 @@ export default async function CartPage() {
                   className="flex gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-zinc-700 dark:bg-zinc-800"
                 >
                   {item.image ? (
-                    <img
+                    <Image
                       src={item.image}
                       alt={item.name}
+                      width={96}
+                      height={96}
+                      unoptimized
                       className="h-24 w-24 rounded-lg object-cover"
                     />
                   ) : (

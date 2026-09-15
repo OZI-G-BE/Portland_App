@@ -1,4 +1,5 @@
 import type { CartItem } from '@/app/actions/cart';
+import { parseCart } from '@/lib/paystack';
 import { prisma } from '@/lib/prisma';
 
 type PaymentDetails = {
@@ -11,8 +12,10 @@ type PaymentDetails = {
 
 export async function recordConfirmedOrder(
   payment: PaymentDetails,
-  cart: CartItem[],
+  fallbackCart: CartItem[] = [],
 ) {
+  // Order creation, customer update, and stock deduction must succeed or fail
+  // together. The reference check also makes callback/webhook retries safe.
   return prisma.$transaction(async (transaction) => {
     const existingOrder = await transaction.order.findUnique({
       where: { reference: payment.reference },
@@ -22,13 +25,28 @@ export async function recordConfirmedOrder(
       return existingOrder;
     }
 
+    // Prefer the server-side checkout snapshot; fallbackCart exists only for
+    // older references created before CheckoutIntent was introduced.
+    const intent = await transaction.checkoutIntent.findUnique({
+      where: { reference: payment.reference },
+    });
+    const cart = intent ? parseCart(JSON.stringify(intent.cart)) : fallbackCart;
+    const amount = intent?.amount ?? payment.amount;
+    const currency = intent?.currency ?? payment.currency;
+    const email = intent?.email ?? payment.email;
+    const address = intent?.address ?? payment.address;
+
+    if (intent && (payment.amount !== intent.amount || payment.currency !== intent.currency)) {
+      throw new Error('Payment amount or currency does not match the checkout intent.');
+    }
+
     const customer = await transaction.customer.upsert({
-      where: { email: payment.email },
-      update: payment.address ? { address: { push: payment.address } } : {},
+      where: { email },
+      update: address ? { address: { push: address } } : {},
       create: {
-        name: payment.email,
-        email: payment.email,
-        address: payment.address ? [payment.address] : [],
+        name: email,
+        email,
+        address: address ? [address] : [],
       },
     });
 
@@ -36,8 +54,9 @@ export async function recordConfirmedOrder(
       data: {
         reference: payment.reference,
         customerId: customer.id,
-        amount: payment.amount,
-        currency: payment.currency,
+        amount,
+        currency,
+        deliveryAddress: address ?? '',
         status: 'PAID',
         items: {
           create: cart.map((item) => ({
@@ -51,6 +70,8 @@ export async function recordConfirmedOrder(
       },
     });
 
+    // The stock predicate makes the decrement conditional, preventing stock
+    // from going negative when two orders race for the last units.
     for (const item of cart) {
       const productId = Number(item.productId);
       if (!Number.isInteger(productId) || productId < 1) {
@@ -72,6 +93,13 @@ export async function recordConfirmedOrder(
       if (updated.count !== 1) {
         throw new Error(`Insufficient stock for ${item.name}`);
       }
+    }
+
+    if (intent) {
+      await transaction.checkoutIntent.update({
+        where: { id: intent.id },
+        data: { status: 'FULFILLED' },
+      });
     }
 
     return order;

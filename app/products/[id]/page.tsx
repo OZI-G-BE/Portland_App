@@ -17,6 +17,8 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
   const prevPage = Math.max(1, currentPage - 1);
   const nextPage = Math.max(1, currentPage + 1);
   
+  // The route carries a `manufacturer:name` or `category:name` filter. Decode
+  // it before querying Prisma, then paginate the result for the catalog UI.
   const [filterType, filterValue] = id.replaceAll('%20', '').replace(/%3A/g, ':').split(':');
   const filter = decodeURIComponent(filterValue ?? '');
   const allItems = await fetchProducts(
@@ -29,9 +31,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
 
   const totalItems = allItems.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const isDisabled = currentPage === 1 || currentPage === totalPages;
-
-  // Paginate items
+  // Keep pagination deterministic so changing pages does not reorder cards.
   const startIndex = (currentPage - 1) * itemsPerPage;
   const pageItems = allItems.slice(startIndex, startIndex + itemsPerPage);
 

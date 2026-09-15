@@ -6,6 +6,8 @@ export type ProductFilter =
   | undefined;
 
 export async function fetchProducts(filter?: ProductFilter) {
+  // Keep all catalog reads in one place so relation filters stay consistent
+  // across the home page, navigation, and product listing routes.
   const where = filter && 'manufacturerName' in filter
     ? { manufacturer: { name: filter.manufacturerName } }
     : filter && 'categoryName' in filter

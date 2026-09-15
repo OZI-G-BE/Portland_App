@@ -11,7 +11,7 @@ async function main() {
   console.log('🧹 Starting database cleanup...');
 
   // Deletes all records from the jaquarItems table
-  const result = await prisma.jaquar_Items.delete({
+  await prisma.jaquar_Items.delete({
     where:{
             id:70
         }

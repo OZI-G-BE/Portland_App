@@ -15,6 +15,8 @@ export async function GET(request: Request) {
   try {
     const result = await verifyPaystackTransaction(reference);
 
+    // The callback is a browser navigation helper: it clears the cart and
+    // forwards the reference, while order fulfillment remains idempotent.
     if (result.status && result.data?.status === 'success') {
       const cookieStore = await cookies();
       cookieStore.delete('portland-cart');

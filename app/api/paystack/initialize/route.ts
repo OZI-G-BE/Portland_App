@@ -4,13 +4,15 @@ import {
   calculateCartTotal,
   getPaystackCurrency,
   initializePaystackTransaction,
-  parseCart,
 } from '@/lib/paystack';
+import type { CartItem } from '@/app/actions/cart';
 import { getSession } from '@/lib/auth';
 import { recordConfirmedOrder } from '@/lib/orders';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(request: Request) {
+  // Payment initialization is authenticated because the cart and checkout
+  // intent are tied to the signed-in account.
   const session = await getSession();
   if (!session) {
     return NextResponse.json(
@@ -53,7 +55,59 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Select a saved delivery address.' }, { status: 400 });
     }
 
-    const cart = parseCart(cookieStore.get('portland-cart')?.value);
+    const rawCart = cookieStore.get('portland-cart')?.value;
+    let parsedCart: unknown;
+    try {
+      parsedCart = rawCart ? JSON.parse(rawCart) : [];
+    } catch {
+      return NextResponse.json({ error: 'Your cart is invalid. Please rebuild it.' }, { status: 400 });
+    }
+
+    if (!Array.isArray(parsedCart) || parsedCart.length === 0) {
+      return NextResponse.json({ error: 'Your cart is empty.' }, { status: 400 });
+    }
+
+    // Read only product IDs and quantities from the cookie. Names, images,
+    // prices, and stock are rebuilt from the database below.
+    const requestedItems = parsedCart.map((item) => {
+      if (!item || typeof item !== 'object') {
+        throw new Error('The cart contains invalid items.');
+      }
+      const value = item as Record<string, unknown>;
+      const productId = Number(value.productId);
+      const quantity = Number(value.quantity);
+      if (!Number.isInteger(productId) || productId < 1 || !Number.isInteger(quantity) || quantity < 1) {
+        throw new Error('The cart contains invalid quantities.');
+      }
+      return { productId, quantity };
+    });
+
+    const products = await prisma.product.findMany({
+      where: { id: { in: requestedItems.map((item) => item.productId) } },
+    });
+    const productsById = new Map(products.map((product) => [product.id, product]));
+    const cart: CartItem[] = [];
+
+    // Snapshot the canonical catalog state so later callbacks cannot be
+    // affected by cookie tampering or a product price changing mid-payment.
+    for (const requestedItem of requestedItems) {
+      const product = productsById.get(requestedItem.productId);
+      if (!product) {
+        throw new Error('One or more products are no longer available.');
+      }
+      if ((product.current_stock ?? 0) < requestedItem.quantity) {
+        throw new Error(`Insufficient stock for ${product.item_description || product.code}.`);
+      }
+      cart.push({
+        productId: String(product.id),
+        productModel: 'Product',
+        name: product.item_description || product.code,
+        price: product.price ?? 0,
+        image: product.Image_URL ?? undefined,
+        quantity: requestedItem.quantity,
+      });
+    }
+
     if (cart.length === 0) {
       return NextResponse.json({ error: 'Your cart is empty.' }, { status: 400 });
     }
@@ -69,7 +123,23 @@ export async function POST(request: Request) {
 
     const reference = `portland_${crypto.randomUUID()}`;
 
+    // This intent is the server-owned source of truth for amount, cart, user,
+    // and delivery address during callback/webhook reconciliation.
+    await prisma.checkoutIntent.create({
+      data: {
+        reference,
+        userEmail: session.email,
+        email,
+        amount: total,
+        currency: getPaystackCurrency(),
+        address,
+        cart: JSON.parse(JSON.stringify(cart)),
+      },
+    });
+
     if (total === 0) {
+      // Paystack cannot process a zero-value charge, so finalize free orders
+      // through the same idempotent order service without a provider redirect.
       await recordConfirmedOrder(
         {
           reference,
@@ -99,7 +169,7 @@ export async function POST(request: Request) {
         customer_email: email,
         delivery_address: address,
         item_count: cart.reduce((count, item) => count + item.quantity, 0),
-        cart,
+        reference,
       },
     });
 

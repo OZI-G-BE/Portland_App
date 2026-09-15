@@ -1,3 +1,4 @@
+-- Existing users are trusted; new users receive an expiring verification token.
 ALTER TABLE "User"
   ADD COLUMN "phone" TEXT,
   ADD COLUMN "address" TEXT,

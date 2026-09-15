@@ -1,0 +1,164 @@
+# Portland ERP Completion Backlog
+
+This backlog is based on a code audit of the current Next.js, Prisma, authentication, catalog, checkout, Paystack, and admin implementations.
+
+Priority levels:
+
+- **P0**: security, payment correctness, data loss, or deployment blocker
+- **P1**: required for a reliable production release
+- **P2**: important product capability or UX improvement
+- **P3**: polish, maintainability, and optimization
+
+## Current Verification
+
+- [x] `npm run build` passes, including `prisma generate` and the Next.js production build.
+- [x] `npm run lint` passes with no errors after fixing the back-button effect, invoice typing, unused imports, and image warnings.
+- [ ] Add automated tests. There are currently no meaningful unit, integration, end-to-end, or payment-flow tests.
+
+## P0: Release Blockers
+
+### Payment and order integrity
+
+- [x] Rebuild checkout pricing from the database in `app/api/paystack/initialize/route.ts`. The server now ignores cookie prices and names.
+- [x] Validate product existence, current stock, quantities, and price server-side before initializing Paystack.
+- [x] Create a server-side checkout intent before redirecting to Paystack. The intent stores the user, cart snapshot, address, amount, currency, and status.
+- [x] On callback and webhook, finalize from the stored intent and reject provider amount/currency mismatches.
+- [ ] Make webhook processing the authoritative fulfillment path. Keep the callback for customer navigation, but do not rely on a browser GET to create orders.
+- [ ] Ensure callback, webhook, and zero-value checkout all use one idempotent order-finalization service.
+- [x] Store the delivery address on `Order` as a historical snapshot.
+- [ ] Define one money-unit contract. Current code mixes database naira values with Paystack minor units and contains conversion logic in payment verification. Add explicit helpers and migrate/repair any previously inflated order amounts.
+- [ ] Decide whether `Order.amount` and `OrderItem.unitPrice` are naira integers or minor units, document it, and enforce it consistently in schema, UI, payment, webhook, and reports.
+- [x] Protect `/api/paystack/status` by checking that the reference belongs to the authenticated user or an admin.
+- [ ] Add payment timeout, retry, abandoned, refunded, and chargeback states. Do not treat every non-success response as the same state.
+
+### Authentication and authorization
+
+- [x] Remove the usable fallback `DEFAULT_SECRET` in `lib/auth.ts`; sessions now require a 32-character `AUTH_SECRET`.
+- [x] Add a 24-hour session expiry claim. Server-side revocation and rotation remain to be implemented.
+- [ ] Add login rate limiting, signup rate limiting, verification-email rate limiting, and brute-force protection.
+- [ ] Add consistent authorization checks to every account, order, payment, and admin endpoint. Use a shared `requireAdmin`/`requireUser` helper rather than repeating partial checks.
+- [ ] Add CSRF protection or a strict origin check for state-changing routes and forms, especially payment initialization, address mutation, logout, and admin actions.
+- [ ] Replace the hardcoded development admin password in `prisma/create-admin-user.ts` with environment-provided credentials or an interactive setup process.
+- [ ] Add password confirmation, stronger password policy, password reset, and password-change flows.
+- [ ] Add verification-email resend and expired-token recovery. Current users can be stuck if SMTP fails or a 24-hour token expires.
+- [ ] Link `User` and `Customer` with a foreign key instead of matching records by email. Handle email changes without orphaning order history.
+
+### Secrets and deployment
+
+- [ ] Rotate any Paystack, SMTP, or Google app-password credentials that have been exposed during development or chat.
+- [ ] Add production environment validation for `DATABASE_URL`, `AUTH_SECRET`, Paystack keys, and SMTP settings with clear startup errors.
+- [ ] Confirm Vercel has all required production variables, not only local `.env.local` values.
+- [ ] Run `prisma migrate deploy` during deployment or as a controlled release step; never rely on local schema state.
+- [ ] Add a production-safe database connection strategy and verify Prisma connection pooling under serverless concurrency.
+- [ ] Document Paystack webhook, callback, allowed domains, live/test keys, and deployment URLs in the release runbook.
+
+## P1: Production Reliability
+
+### Catalog and inventory
+
+- [ ] Replace the legacy encoded filter parsing in `app/products/[id]/page.tsx` with a structured query/filter format. Current `replaceAll`/`decodeURIComponent` parsing is brittle for spaces, colons, and malformed routes.
+- [ ] Move pagination into Prisma queries with `skip`/`take` and a count query. Current code loads every matching product and slices in memory.
+- [ ] Handle empty results and `totalPages === 0` explicitly. Current pagination can show invalid page state.
+- [ ] Validate route IDs and return `notFound()` for invalid product IDs and filters.
+- [ ] Enforce stock limits in `addToCart` and during checkout. Prevent quantities above stock and prevent adding unavailable products.
+- [ ] Add atomic reservation or final stock validation for concurrent checkouts. The current order transaction can fail after payment if stock changed.
+- [ ] Prevent duplicate addresses when onboarding and checkout save addresses. The current order/customer update can push duplicates.
+- [ ] Replace the mock product object and hardcoded values in `app/products/productView/clientSide.tsx` with the actual product model data.
+- [ ] Remove legacy `Jaquar_Items` and `Alca_Plast_Items` access or formally document and isolate them if migration compatibility is still required.
+- [ ] Add inventory adjustment history, supplier/import validation, stock reconciliation, and audit logs for admin changes.
+
+### Checkout and cart
+
+- [ ] Consolidate the old `/cart/checkout` flow with the primary `/cart` checkout flow, or clearly redirect one to the other. Both currently exist with different payment components and behavior.
+- [ ] Make the checkout page use the same authentication, address selector, server pricing, and zero-total logic as the cart page.
+- [ ] Add remove-item and quantity update controls with server-side validation and optimistic/pending UI.
+- [ ] Handle expired, malformed, oversized, and unavailable cart cookies safely. Add a maximum item count and cookie-size strategy.
+- [ ] Avoid storing authoritative price data in the cookie. Store product IDs and quantities only, then resolve names, prices, images, and stock from Prisma.
+- [ ] Add clear delivery fee, tax, discount, and total rules. Current delivery text says "Calculated at checkout" while the total excludes a delivery calculation.
+- [ ] Preserve selected checkout address and checkout intent across payment redirects.
+- [ ] Add a clear payment recovery screen for browser closure, pending verification, duplicate submission, and webhook delays.
+- [ ] Replace browser `alert()` calls in product/cart UI with accessible inline toasts or status regions.
+
+### Admin operations
+
+- [ ] Add server-side pagination, filtering, search, and date/status filters to the admin order table. It currently loads only 12 orders.
+- [ ] Fix the active-order metric to query all relevant orders rather than calculating only from the latest 12 and excluding `PAID` by hardcoded logic.
+- [ ] Exclude cancelled/refunded orders from sales totals and define which statuses count as revenue.
+- [ ] Add order detail pages with item lines, payment reference, selected delivery address, customer contact, timeline, and audit history.
+- [ ] Add admin actions for refunds, cancellations, stock adjustments, customer lookup, and resend verification where appropriate.
+- [ ] Add confirmation dialogs and pending/error/success feedback for status updates.
+- [ ] Add admin audit logs for order status and inventory changes.
+- [ ] Add dashboard loading, empty, error, and stale-data states.
+
+## P2: Missing Customer Features
+
+- [ ] Add a customer account/profile page for name, phone, saved addresses, email status, and password changes.
+- [ ] Add address labels/default address selection instead of an unstructured string array. Consider an `Address` model with label, recipient name, phone, line fields, city, state, postal code, country, and `isDefault`.
+- [ ] Add the selected delivery address and order status timeline to customer order details.
+- [ ] Add order search/reference lookup only if it is authenticated and ownership-checked.
+- [ ] Add order cancellation/request-support flow with policy enforcement.
+- [ ] Add receipts/invoice download or print using typed data and the order record, not the mutable cart.
+- [ ] Add transactional emails for verification, order confirmation, shipment, delivery, cancellation, and payment failure.
+- [ ] Add resend verification UI and a clear pending-verification page.
+- [ ] Add product search, sorting, price/availability filters, and category/manufacturer counts.
+- [ ] Add product image gallery, zoom, alt text, stock messaging, related products, and a clear unavailable state.
+- [ ] Add wishlist or saved products if appropriate for the target customer workflow.
+- [ ] Add a real About and Contact page; replace placeholder `href="#"` links.
+- [ ] Add FAQ, installation, warranty, privacy, and terms pages or remove those footer links until available.
+
+## P2: UX and Accessibility
+
+- [ ] Replace nested `Link` + `button` patterns with one semantic interactive element.
+- [ ] Fix the invalid SVG namespace in `components/BackBtn/page.tsx` (`http://w3.org` should be the correct SVG namespace) and prefer an icon library or accessible text.
+- [ ] Make the header responsive on mobile. The current navigation can overflow and the products dropdown is difficult to operate on touch screens.
+- [ ] Add keyboard support and accessible labels/focus states to dropdowns, pagination, cart controls, status selectors, and payment/address forms.
+- [ ] Add `aria-live` status regions for add-to-cart, payment, login, signup, verification, and admin mutations.
+- [ ] Add route-level `loading.tsx`, `error.tsx`, and not-found states for product, cart, orders, admin, and payment flows.
+- [ ] Standardize typography, spacing, border radii, color tokens, and button variants across pages. Current pages mix slate, gray, indigo, cyan, and hardcoded one-off styles.
+- [ ] Replace the global Arial body font with the configured Geist variable or deliberately selected brand typography.
+- [x] Use `next/image` in cart and checkout with explicit dimensions and external-image support.
+- [ ] Add responsive testing at mobile, tablet, desktop, and wide desktop sizes, including long product names, long addresses, empty states, and error messages.
+- [ ] Improve contrast and avoid text colors that become low-contrast across dark/light surfaces.
+- [ ] Add a real cart count and meaningful empty-cart navigation in the floating cart control.
+- [ ] Add user-facing confirmation before clearing a cart.
+
+## P3: Code Quality and Performance
+
+- [x] Fix lint errors in `components/BackBtn/page.tsx` and `components/printInvoice/page.tsx`.
+- [x] Replace `any` in `components/printInvoice/page.tsx` with the shared `CartItem` type.
+- [x] Remove unused imports, state, props, and variables reported by ESLint.
+- [ ] Remove production `console.log` calls from product and component files; use structured server logging for operational errors.
+- [ ] Remove or isolate `app/products/testPage/page.tsx` before production.
+- [ ] Remove unused duplicate `PaymentButton`/legacy checkout code after consolidating routes.
+- [ ] Extract shared money, date, status, validation, and UI primitives instead of repeating inline implementations.
+- [ ] Add typed request schemas with Zod or an equivalent validator for all API inputs.
+- [ ] Add centralized error handling and safe user-facing error messages. Avoid returning raw provider/database errors in production.
+- [ ] Add database indexes for order status/date, customer email, order customer ID, product stock, and payment reference access patterns.
+- [ ] Avoid loading manufacturers/categories on every header render if a cache/tag strategy is appropriate.
+- [ ] Add request timeouts and retry policy around Paystack and SMTP calls.
+- [ ] Add observability: structured logs, request IDs, payment references, webhook delivery logs, and alerting for failed order finalization.
+- [ ] Add dependency update and vulnerability review. Current npm audit reported high/critical vulnerabilities during package installation.
+
+## Test Plan Before Launch
+
+- [ ] Signup with valid details, invalid details, duplicate email, expired token, resend token, and SMTP failure.
+- [ ] Login as admin, verified customer, unverified customer, wrong password, and rate-limited account.
+- [ ] Browse empty, populated, malformed, and paginated product filters.
+- [ ] Add, update, remove, clear, and tamper with cart contents.
+- [ ] Checkout with positive total, zero total, insufficient stock, changed price, invalid address, duplicate click, and abandoned payment.
+- [ ] Verify Paystack success, decline, pending, duplicate callback, duplicate webhook, invalid signature, wrong amount, and wrong currency.
+- [ ] Verify admin/customer authorization for every route and order reference.
+- [ ] Update an order status as admin and confirm the customer tracking view updates.
+- [ ] Test mobile keyboard navigation, screen-reader labels, focus order, contrast, long text, and responsive overflow.
+- [ ] Run build, lint, migration deploy, and a production-like smoke test with Vercel environment variables.
+
+## Definition Of Done
+
+- [ ] No P0 items remain.
+- [ ] `npm run lint` passes with no errors.
+- [ ] `npm run build` passes from a clean checkout with `prisma generate`.
+- [ ] Database migrations apply successfully to a fresh and existing database.
+- [ ] Payment fulfillment is idempotent, server-priced, auditable, and tested.
+- [ ] Every customer and admin workflow has loading, success, empty, error, and authorization states.
+- [ ] Production secrets are rotated and stored only in Vercel environment variables.
+- [ ] A monitored production smoke test passes for signup, verification, checkout, webhook, order tracking, and admin operations.

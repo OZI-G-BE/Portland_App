@@ -23,6 +23,9 @@ export default function PaystackCheckoutButton({
   const [selectedAddress, setSelectedAddress] = useState(addresses[0] || '');
   const [newAddress, setNewAddress] = useState('');
   const [isAddingAddress, setIsAddingAddress] = useState(false);
+
+  // The selected address is sent to the server, which verifies it belongs to
+  // the signed-in user before creating the checkout intent.
   async function handlePaystack() {
     setError('');
 
@@ -63,6 +66,8 @@ export default function PaystackCheckoutButton({
   }
 
   async function handleAddAddress() {
+    // Save through the authenticated API, then select the returned canonical
+    // value so the next payment uses the address just added.
     const address = newAddress.trim();
     if (!address) {
       setError('Enter an address before saving it.');
