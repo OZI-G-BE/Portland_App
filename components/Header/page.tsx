@@ -14,7 +14,9 @@ export default async function Header() {
     <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/90 backdrop-blur-sm dark:border-zinc-700 dark:bg-zinc-900/90">
       <nav className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-3">
         <Link href="/" className="flex items-center">
-          <Image src="/portland_dark_logo.png" alt="Portland Logo" width={150} height={40} />
+          {/* No JS theme toggle exists; swap logos via the CSS prefers-color-scheme variant. */}
+          <Image src="/portland_light_logo.png" alt="Portland Logo" width={150} height={40} className="dark:hidden" />
+          <Image src="/portland_dark_logo.png" alt="Portland Logo" width={150} height={40} className="hidden dark:block" />
         </Link>
 
         <div className="flex items-center gap-6">
