@@ -10,6 +10,8 @@ const allowedStatuses = new Set([
   "SHIPPED",
   "COMPLETED",
   "CANCELLED",
+  "REFUNDED",
+  "CHARGEBACK",
 ]);
 
 export async function updateOrderStatus(formData: FormData) {

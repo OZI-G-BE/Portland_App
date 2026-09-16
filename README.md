@@ -11,6 +11,10 @@ Set the Paystack webhook URL to `/api/paystack/webhook` on your deployed
 application. Successful charges are recorded in Prisma and decrement stock
 idempotently by Paystack reference.
 
+The database money contract, webhook-authoritative fulfillment design, recovery
+states, and guarded legacy amount repair procedure are documented in
+[`docs/payment-integrity.md`](docs/payment-integrity.md).
+
 ## Account verification
 
 New accounts collect a phone number and home address, then receive a verification

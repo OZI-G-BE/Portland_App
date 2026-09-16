@@ -1,18 +1,15 @@
-import type { CartItem } from '@/app/actions/cart';
 import { parseCart } from '@/lib/paystack';
+import { fromPaystackMinorUnits, toPaystackMinorUnits } from '@/lib/money';
 import { prisma } from '@/lib/prisma';
 
 type PaymentDetails = {
   reference: string;
-  amount: number;
+  amountMinor: number;
   currency: string;
-  email: string;
-  address?: string;
 };
 
 export async function recordConfirmedOrder(
   payment: PaymentDetails,
-  fallbackCart: CartItem[] = [],
 ) {
   // Order creation, customer update, and stock deduction must succeed or fail
   // together. The reference check also makes callback/webhook retries safe.
@@ -25,20 +22,27 @@ export async function recordConfirmedOrder(
       return existingOrder;
     }
 
-    // Prefer the server-side checkout snapshot; fallbackCart exists only for
-    // older references created before CheckoutIntent was introduced.
     const intent = await transaction.checkoutIntent.findUnique({
       where: { reference: payment.reference },
     });
-    const cart = intent ? parseCart(JSON.stringify(intent.cart)) : fallbackCart;
-    const amount = intent?.amount ?? payment.amount;
-    const currency = intent?.currency ?? payment.currency;
-    const email = intent?.email ?? payment.email;
-    const address = intent?.address ?? payment.address;
+    if (!intent) {
+      throw new Error('Checkout intent not found for payment reference.');
+    }
 
-    if (intent && (payment.amount !== intent.amount || payment.currency !== intent.currency)) {
+    const amount = fromPaystackMinorUnits(payment.amountMinor);
+    const currency = payment.currency.toUpperCase();
+    const expectedCurrency = intent.currency.toUpperCase();
+    if (
+      amount !== intent.amount ||
+      currency !== expectedCurrency ||
+      payment.amountMinor !== toPaystackMinorUnits(intent.amount)
+    ) {
       throw new Error('Payment amount or currency does not match the checkout intent.');
     }
+
+    const cart = parseCart(JSON.stringify(intent.cart));
+    const email = intent.email;
+    const address = intent.address;
 
     const customer = await transaction.customer.upsert({
       where: { email },
@@ -95,16 +99,39 @@ export async function recordConfirmedOrder(
       }
     }
 
-    if (intent) {
-      await transaction.checkoutIntent.update({
-        where: { id: intent.id },
-        data: { status: 'FULFILLED' },
-      });
-    }
+    await transaction.checkoutIntent.update({
+      where: { id: intent.id },
+      data: { status: 'FULFILLED' },
+    });
 
     return order;
   }, {
     maxWait: 10_000,
     timeout: 30_000,
+  }).catch(async (error: unknown) => {
+    // Two identical webhook deliveries can race before either transaction
+    // commits. The unique reference is the final idempotency guard.
+    if (isUniqueReferenceError(error)) {
+      const existingOrder = await prisma.order.findUnique({
+        where: { reference: payment.reference },
+      });
+      if (existingOrder) {
+        return existingOrder;
+      }
+    }
+    throw error;
   });
+}
+
+function isUniqueReferenceError(error: unknown): error is { code: string } {
+  return Boolean(
+    error &&
+      typeof error === 'object' &&
+      'code' in error &&
+      error.code === 'P2002',
+  );
+}
+
+export function getZeroValuePayment(reference: string, currency: string): PaymentDetails {
+  return { reference, amountMinor: 0, currency };
 }

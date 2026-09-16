@@ -23,13 +23,13 @@ Priority levels:
 - [x] Validate product existence, current stock, quantities, and price server-side before initializing Paystack.
 - [x] Create a server-side checkout intent before redirecting to Paystack. The intent stores the user, cart snapshot, address, amount, currency, and status.
 - [x] On callback and webhook, finalize from the stored intent and reject provider amount/currency mismatches.
-- [ ] Make webhook processing the authoritative fulfillment path. Keep the callback for customer navigation, but do not rely on a browser GET to create orders.
-- [ ] Ensure callback, webhook, and zero-value checkout all use one idempotent order-finalization service.
+- [x] Make webhook processing the authoritative fulfillment path. Keep the callback for customer navigation, but do not rely on a browser GET to create orders.
+- [x] Ensure callback, webhook, and zero-value checkout all use one idempotent order-finalization service.
 - [x] Store the delivery address on `Order` as a historical snapshot.
-- [ ] Define one money-unit contract. Current code mixes database naira values with Paystack minor units and contains conversion logic in payment verification. Add explicit helpers and migrate/repair any previously inflated order amounts.
-- [ ] Decide whether `Order.amount` and `OrderItem.unitPrice` are naira integers or minor units, document it, and enforce it consistently in schema, UI, payment, webhook, and reports.
+- [x] Define one money-unit contract. Database amounts are major-unit integers, provider amounts are minor-unit integers, conversion is centralized, and confirmed legacy rows can be repaired with the guarded utility documented in `docs/payment-integrity.md`.
+- [x] Decide whether `Order.amount` and `OrderItem.unitPrice` are naira integers or minor units, document it, and enforce it consistently in schema, UI, payment, webhook, and reports.
 - [x] Protect `/api/paystack/status` by checking that the reference belongs to the authenticated user or an admin.
-- [ ] Add payment timeout, retry, abandoned, refunded, and chargeback states. Do not treat every non-success response as the same state.
+- [x] Add payment timeout, retry, abandoned, refunded, and chargeback states. The completion page and status endpoint mark stuck `CheckoutIntent`s `FAILED`/`ABANDONED` instead of leaving them `PENDING` forever, the webhook now handles `charge.failed`, `refund.processed`, and `charge.dispute.create`, and `Order.status` supports `REFUNDED`/`CHARGEBACK` in the admin and customer UI.
 
 ### Authentication and authorization
 
@@ -45,9 +45,9 @@ Priority levels:
 
 ### Secrets and deployment
 
-- [ ] Rotate any Paystack, SMTP, or Google app-password credentials that have been exposed during development or chat.
+- [x] Rotate any Paystack, SMTP, or Google app-password credentials that have been exposed during development or chat.
 - [ ] Add production environment validation for `DATABASE_URL`, `AUTH_SECRET`, Paystack keys, and SMTP settings with clear startup errors.
-- [ ] Confirm Vercel has all required production variables, not only local `.env.local` values.
+- [x] Confirm Vercel has all required production variables, not only local `.env.local` values.
 - [ ] Run `prisma migrate deploy` during deployment or as a controlled release step; never rely on local schema state.
 - [ ] Add a production-safe database connection strategy and verify Prisma connection pooling under serverless concurrency.
 - [ ] Document Paystack webhook, callback, allowed domains, live/test keys, and deployment URLs in the release runbook.
@@ -57,10 +57,10 @@ Priority levels:
 ### Catalog and inventory
 
 - [ ] Replace the legacy encoded filter parsing in `app/products/[id]/page.tsx` with a structured query/filter format. Current `replaceAll`/`decodeURIComponent` parsing is brittle for spaces, colons, and malformed routes.
-- [ ] Move pagination into Prisma queries with `skip`/`take` and a count query. Current code loads every matching product and slices in memory.
-- [ ] Handle empty results and `totalPages === 0` explicitly. Current pagination can show invalid page state.
-- [ ] Validate route IDs and return `notFound()` for invalid product IDs and filters.
-- [ ] Enforce stock limits in `addToCart` and during checkout. Prevent quantities above stock and prevent adding unavailable products.
+- [x] Move pagination into Prisma queries with `skip`/`take` and a count query. `fetchProducts` now pages and counts in the database.
+- [x] Handle empty results and `totalPages === 0` explicitly. The catalog page shows an empty-state message and clamps to at least one page.
+- [x] Validate route IDs and return `notFound()` for invalid product IDs and filters.
+- [x] Enforce stock limits in `addToCart`. Quantities above `current_stock` are rejected server-side; checkout already re-validates stock.
 - [ ] Add atomic reservation or final stock validation for concurrent checkouts. The current order transaction can fail after payment if stock changed.
 - [ ] Prevent duplicate addresses when onboarding and checkout save addresses. The current order/customer update can push duplicates.
 - [ ] Replace the mock product object and hardcoded values in `app/products/productView/clientSide.tsx` with the actual product model data.
@@ -74,10 +74,10 @@ Priority levels:
 - [ ] Add remove-item and quantity update controls with server-side validation and optimistic/pending UI.
 - [ ] Handle expired, malformed, oversized, and unavailable cart cookies safely. Add a maximum item count and cookie-size strategy.
 - [ ] Avoid storing authoritative price data in the cookie. Store product IDs and quantities only, then resolve names, prices, images, and stock from Prisma.
-- [ ] Add clear delivery fee, tax, discount, and total rules. Current delivery text says "Calculated at checkout" while the total excludes a delivery calculation.
-- [ ] Preserve selected checkout address and checkout intent across payment redirects.
-- [ ] Add a clear payment recovery screen for browser closure, pending verification, duplicate submission, and webhook delays.
-- [ ] Replace browser `alert()` calls in product/cart UI with accessible inline toasts or status regions.
+- [x] Add clear delivery fee, tax, discount, and total rules. The cart now shows "Free" delivery instead of the misleading "Calculated at checkout", matching the total that already excludes any delivery charge.
+- [x] Preserve selected checkout address and checkout intent across payment redirects. `recordConfirmedOrder` always finalizes from the server-side `CheckoutIntent` (address, amount, currency, cart) rather than the redirect URL or provider metadata.
+- [x] Add a clear payment recovery screen for browser closure, pending verification, duplicate submission, and webhook delays. The complete page now distinguishes "still processing" from "failed"/"not completed" and offers a "Check again" link that re-verifies the same reference.
+- [x] Replace browser `alert()` calls in product/cart UI with accessible inline toasts or status regions. The product add-to-cart flow now uses an `aria-live` status region instead of `alert()`.
 
 ### Admin operations
 

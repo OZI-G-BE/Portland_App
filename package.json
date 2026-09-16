@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "repair:order-money": "tsx prisma/repair-order-money.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.9.1",

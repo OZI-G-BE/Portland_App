@@ -62,6 +62,7 @@ productModel: string;
 //   const [selectedColor, setSelectedColor] = useState<string>(MOCK_PRODUCT.colors[0]);
   const [quantity, setQuantity] = useState<number>(1);
   const [isAdding, setIsAdding] = useState<boolean>(false);
+  const [statusMessage, setStatusMessage] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
 
   
   // 4. Quantity Handlers
@@ -71,6 +72,7 @@ productModel: string;
   // 5. Add to Cart Handler
   const handleAddToCart = async () => {
     setIsAdding(true);
+    setStatusMessage(null);
 
     try {
       await addToCart({
@@ -82,16 +84,17 @@ productModel: string;
         quantity,
       });
 
-      alert(`${quantity}x ${product.name} added to cart!`);
+      setStatusMessage({ text: `${quantity}x ${product.name} added to cart.`, tone: 'success' });
     } catch (error) {
       console.error('Failed to add item to cart:', error);
-      alert('Unable to add this item to the cart.');
+      setStatusMessage({
+        text: error instanceof Error ? error.message : 'Unable to add this item to the cart.',
+        tone: 'error',
+      });
     } finally {
       setIsAdding(false);
     }
   };
-
-console.log(mainItem)
 
 
 // set up enums here as well
@@ -173,6 +176,20 @@ console.log(mainItem)
               )}
             </button>
           </div>
+
+          <p
+            role="status"
+            aria-live="polite"
+            className={`mt-3 text-sm ${
+              statusMessage
+                ? statusMessage.tone === 'success'
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-red-600 dark:text-red-400'
+                : 'sr-only'
+            }`}
+          >
+            {statusMessage?.text}
+          </p>
 
         </div>
     </>

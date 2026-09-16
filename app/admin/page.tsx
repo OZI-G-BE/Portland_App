@@ -32,7 +32,7 @@ export default async function AdminPage() {
     ]);
 
   const activeOrders = orders.filter(
-    (order) => !["COMPLETED", "CANCELLED", "PAID"].includes(order.status.toUpperCase()),
+    (order) => !["COMPLETED", "CANCELLED", "PAID", "REFUNDED", "CHARGEBACK"].includes(order.status.toUpperCase()),
   ).length;
   const formatAmount = (amount: number) =>
     new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN" }).format(amount);
@@ -88,7 +88,7 @@ export default async function AdminPage() {
                     <td className="max-w-64 px-5 py-4 text-slate-600 dark:text-slate-300">{order.deliveryAddress || order.customer.address.join(" | ") || "Address not provided"}</td>
                     <td className="px-5 py-4">{formatAmount(order.amount)}</td>
                     <td className="px-5 py-4 text-slate-500">{formatDate(order.createdAt)}</td>
-                    <td className="px-5 py-4"><form action={updateOrderStatus} className="flex items-center gap-2"><input type="hidden" name="orderId" value={order.id} /><select name="status" defaultValue={order.status} className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-zinc-600 dark:bg-zinc-800"><option value="PAID">Paid</option><option value="PROCESSING">Processing</option><option value="SHIPPED">Shipped</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option></select><button type="submit" className="rounded-md bg-cyan-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-cyan-700">Save</button></form></td>
+                    <td className="px-5 py-4"><form action={updateOrderStatus} className="flex items-center gap-2"><input type="hidden" name="orderId" value={order.id} /><select name="status" defaultValue={order.status} className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-zinc-600 dark:bg-zinc-800"><option value="PAID">Paid</option><option value="PROCESSING">Processing</option><option value="SHIPPED">Shipped</option><option value="COMPLETED">Completed</option><option value="CANCELLED">Cancelled</option><option value="REFUNDED">Refunded</option><option value="CHARGEBACK">Chargeback</option></select><button type="submit" className="rounded-md bg-cyan-600 px-2 py-1.5 text-xs font-semibold text-white hover:bg-cyan-700">Save</button></form></td>
                   </tr>
                 ))}
               </tbody>

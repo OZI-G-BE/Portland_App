@@ -2,6 +2,7 @@
 
 import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { prisma } from '@/lib/prisma';
 
 export interface CartItem {
   productId: string;
@@ -27,6 +28,20 @@ export async function addToCart(item: CartItem) {
     throw new Error('Invalid cart item');
   }
 
+  if (item.productModel !== 'Product') {
+    throw new Error(`Unknown product model: ${item.productModel}`);
+  }
+
+  const productId = Number(item.productId);
+  if (!Number.isInteger(productId) || productId < 1) {
+    throw new Error('Invalid product ID');
+  }
+
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) {
+    throw new Error('This product is no longer available.');
+  }
+
   const cookieStore = await cookies();
   const existing = cookieStore.get(CART_COOKIE)?.value;
 
@@ -47,8 +62,15 @@ export async function addToCart(item: CartItem) {
       cartItem.productModel === item.productModel,
   );
 
+  // Cap the requested quantity at current stock so the cart cannot promise
+  // more units than are actually available.
+  const requestedQuantity = (existingItem?.quantity ?? 0) + item.quantity;
+  if (requestedQuantity > (product.current_stock ?? 0)) {
+    throw new Error(`Only ${product.current_stock ?? 0} unit(s) of ${product.item_description || product.code} are in stock.`);
+  }
+
   if (existingItem) {
-    existingItem.quantity += item.quantity;
+    existingItem.quantity = requestedQuantity;
   } else {
     cart.push(item);
   }

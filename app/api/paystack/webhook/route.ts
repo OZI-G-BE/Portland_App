@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { recordConfirmedOrder } from '@/lib/orders';
+import { prisma } from '@/lib/prisma';
 import {
   isValidPaystackSignature,
-  getPaystackAmountMultiplier,
   type PaystackWebhookEvent,
 } from '@/lib/paystack';
 
@@ -23,24 +23,44 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
   }
 
-  if (event.event !== 'charge.success' || event.data.status !== 'success') {
+  if (event.event === 'refund.processed') {
+    // A processed refund moves a fulfilled order to a terminal, non-revenue state.
+    await prisma.order.updateMany({
+      where: { reference: event.data.reference },
+      data: { status: 'REFUNDED' },
+    });
     return NextResponse.json({ received: true });
   }
 
-  const metadata = event.data.metadata;
-  const email = metadata?.customer_email || event.data.customer?.email;
-  if (typeof email !== 'string') {
-    return NextResponse.json({ error: 'Payment metadata is incomplete' }, { status: 422 });
+  if (event.event === 'charge.dispute.create') {
+    // A dispute (chargeback) needs to be visible to admins even before it resolves.
+    await prisma.order.updateMany({
+      where: { reference: event.data.reference },
+      data: { status: 'CHARGEBACK' },
+    });
+    return NextResponse.json({ received: true });
+  }
+
+  if (event.event === 'charge.failed') {
+    // Surface definitive failures on the intent instead of leaving it PENDING
+    // forever when the customer never returns to the completion page.
+    await prisma.checkoutIntent.updateMany({
+      where: { reference: event.data.reference, status: 'PENDING' },
+      data: { status: 'FAILED' },
+    });
+    return NextResponse.json({ received: true });
+  }
+
+  if (event.event !== 'charge.success' || event.data.status !== 'success') {
+    return NextResponse.json({ received: true });
   }
 
   try {
     await recordConfirmedOrder(
       {
         reference: event.data.reference,
-        amount: event.data.amount / getPaystackAmountMultiplier(),
+        amountMinor: event.data.amount,
         currency: event.data.currency,
-        email,
-        address: metadata?.delivery_address,
       },
     );
   } catch (error) {

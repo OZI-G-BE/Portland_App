@@ -8,6 +8,8 @@ const statusLabels: Record<string, string> = {
   SHIPPED: "Shipped",
   COMPLETED: "Completed",
   CANCELLED: "Cancelled",
+  REFUNDED: "Refunded",
+  CHARGEBACK: "Payment disputed",
 };
 
 export default async function OrdersPage() {
@@ -54,7 +56,7 @@ export default async function OrdersPage() {
         <div className="mt-8 space-y-5">
           {customer.orders.map((order) => {
             const status = order.status.toUpperCase();
-            const isCancelled = status === "CANCELLED";
+            const isCancelled = status === "CANCELLED" || status === "REFUNDED" || status === "CHARGEBACK";
             return (
               <article key={order.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">

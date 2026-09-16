@@ -33,6 +33,13 @@ export async function GET(request: Request) {
     }
 
     if (status === 'failed' || status === 'declined' || status === 'abandoned') {
+      // Mark the intent terminal so it stops showing as an open/pending
+      // checkout once Paystack has definitively rejected or timed it out.
+      await prisma.checkoutIntent.updateMany({
+        where: { reference, status: 'PENDING' },
+        data: { status: status === 'abandoned' ? 'ABANDONED' : 'FAILED' },
+      });
+
       return NextResponse.json({
         status: 'failed',
         message: result.data?.gateway_response || result.message || 'The payment was declined.',

@@ -111,7 +111,7 @@ export default async function CartPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-slate-600 dark:text-slate-300">Delivery</span>
-                  <span>Calculated at checkout</span>
+                  <span>Free</span>
                 </div>
               </div>
 

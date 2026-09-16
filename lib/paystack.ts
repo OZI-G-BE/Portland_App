@@ -1,5 +1,6 @@
 import type { CartItem } from '@/app/actions/cart';
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { toPaystackMinorUnits } from '@/lib/money';
 
 const PAYSTACK_API_URL = 'https://api.paystack.co';
 
@@ -50,18 +51,6 @@ export function getPaystackCurrency() {
   return process.env.PAYSTACK_CURRENCY || 'NGN';
 }
 
-export function getPaystackAmountMultiplier() {
-  // Paystack expects minor currency units (kobo for NGN), while the app's
-  // database and UI use naira. Keep this conversion at the provider boundary.
-  const multiplier = Number(process.env.PAYSTACK_AMOUNT_MULTIPLIER || '100');
-
-  if (!Number.isInteger(multiplier) || multiplier < 1) {
-    throw new Error('PAYSTACK_AMOUNT_MULTIPLIER must be a positive integer');
-  }
-
-  return multiplier;
-}
-
 export function parseCart(rawCart: string | undefined): CartItem[] {
   // This validates the shape of legacy/fallback cart data; it does not make
   // client-provided prices authoritative for payment.
@@ -109,7 +98,11 @@ function isCartItem(value: unknown): value is CartItem {
 }
 
 export function calculateCartTotal(cart: CartItem[]) {
-  return cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const total = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  if (!Number.isSafeInteger(total) || total < 0) {
+    throw new Error('Cart total must be a non-negative integer in naira.');
+  }
+  return total;
 }
 
 function getSecretKey() {
@@ -156,7 +149,7 @@ export function initializePaystackTransaction(input: {
     method: 'POST',
     body: JSON.stringify({
       email: input.email,
-      amount: Math.round(input.amount * getPaystackAmountMultiplier()),
+      amount: toPaystackMinorUnits(input.amount),
       currency: getPaystackCurrency(),
       reference: input.reference,
       callback_url: input.callbackUrl,

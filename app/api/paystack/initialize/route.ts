@@ -5,6 +5,7 @@ import {
   getPaystackCurrency,
   initializePaystackTransaction,
 } from '@/lib/paystack';
+import { getZeroValuePayment } from '@/lib/orders';
 import type { CartItem } from '@/app/actions/cart';
 import { getSession } from '@/lib/auth';
 import { recordConfirmedOrder } from '@/lib/orders';
@@ -141,14 +142,7 @@ export async function POST(request: Request) {
       // Paystack cannot process a zero-value charge, so finalize free orders
       // through the same idempotent order service without a provider redirect.
       await recordConfirmedOrder(
-        {
-          reference,
-          amount: 0,
-          currency: getPaystackCurrency(),
-          email,
-          address,
-        },
-        cart,
+        getZeroValuePayment(reference, getPaystackCurrency()),
       );
       cookieStore.delete('portland-cart');
 

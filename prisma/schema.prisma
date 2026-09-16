@@ -114,6 +114,8 @@ model Order {
   reference       String      @unique
   customerId      Int
   customer        Customer    @relation(fields: [customerId], references: [id])
+  // Integer major currency units (whole naira for NGN). Paystack minor units
+  // are converted at the provider boundary before this value is stored.
   amount          Int
   currency        String
   deliveryAddress String
@@ -130,6 +132,7 @@ model OrderItem {
   productId   Int
   productModel String
   name        String
+  // Integer major currency units, matching Order.amount.
   unitPrice   Int
   quantity    Int
 }
@@ -141,6 +144,7 @@ model CheckoutIntent {
   reference   String   @unique
   userEmail   String
   email       String
+  // Integer major currency units. Provider minor units are never persisted.
   amount      Int
   currency    String
   address     String

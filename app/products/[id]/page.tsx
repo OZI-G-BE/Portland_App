@@ -1,6 +1,7 @@
 import ItemCard from '@/components/ItemCard/page';
 import { fetchProducts } from '@/components/functions/fetchTable';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import BackButton from '@/components/BackBtn/page';
 
 type ProductPageProps = {
@@ -13,29 +14,29 @@ const itemsPerPage = 6;
 export default async function ProductPage({ params, searchParams }: ProductPageProps) {
   const { id } = await params;
   const { page = '1' } = await searchParams;
-  const currentPage = Math.max(1, parseInt(page as string));
-  const prevPage = Math.max(1, currentPage - 1);
-  const nextPage = Math.max(1, currentPage + 1);
-  
+  const requestedPage = parseInt(page as string);
+  const currentPage = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+
   // The route carries a `manufacturer:name` or `category:name` filter. Decode
   // it before querying Prisma, then paginate the result for the catalog UI.
   const [filterType, filterValue] = id.replaceAll('%20', '').replace(/%3A/g, ':').split(':');
   const filter = decodeURIComponent(filterValue ?? '');
-  const allItems = await fetchProducts(
+
+  if ((filterType !== 'manufacturer' && filterType !== 'category') || !filter) {
+    notFound();
+  }
+
+  const { items: pageItems, totalCount: totalItems } = await fetchProducts(
     filterType === 'manufacturer'
       ? { manufacturerName: filter }
-      : filterType === 'category'
-        ? { categoryName: filter }
-        : undefined,
+      : { categoryName: filter },
+    { skip: (currentPage - 1) * itemsPerPage, take: itemsPerPage },
   );
 
-  const totalItems = allItems.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  // Keep pagination deterministic so changing pages does not reorder cards.
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const pageItems = allItems.slice(startIndex, startIndex + itemsPerPage);
+  const totalPages = Math.max(1, Math.ceil(totalItems / itemsPerPage));
+  const prevPage = Math.max(1, currentPage - 1);
+  const nextPage = Math.min(totalPages, currentPage + 1);
 
-  console.log(filterType,"   ", filterValue)
   // Format category name for display
   const categoryName = filter || 'Products';
   return (
@@ -49,16 +50,17 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
         <span className="px-3 py-2 rounded-full bg-sky-100 text-sky-900 text-sm font-bold">{totalItems} items</span>
       </div>
 
+      {totalItems === 0 ? (
+        <p className="text-slate-600 dark:text-zinc-100">No products match this filter yet.</p>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        
-        
         {pageItems.map((item) => (
           <ItemCard key={item.id} id={item.id} collection={item.collection} price={item.price} code={item.code} manufacturer={item.manufacturer.name} item_description={item.item_description} current_stock={item.current_stock} new_stock={item.new_stock} total={item.total} Image_URL={item.Image_URL} />
         ))}
-
-
       </div>
+      )}
 
+{totalItems > 0 ? (
 <div className="text-slate-600 dark:text-zinc-100 text-base font-semibold mt-7">
 <div className="flex justify-center items-center gap-4  md:flex-row flex-col" aria-label="Pagination">
 
@@ -78,6 +80,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
       </div>
         
       </div>
+      ) : null}
     </main>
   );
 }

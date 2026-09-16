@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { getPaystackAmountMultiplier, verifyPaystackTransaction } from '@/lib/paystack';
-import { recordConfirmedOrder } from '@/lib/orders';
+import { verifyPaystackTransaction } from '@/lib/paystack';
+import { prisma } from '@/lib/prisma';
 
 export default async function PaymentCompletePage({
   searchParams,
@@ -17,6 +17,7 @@ export default async function PaymentCompletePage({
   let title = 'Payment verification is pending';
   let message =
     'We could not verify this payment yet. Please contact us with your Paystack reference.';
+  let isPending = true;
 
   try {
     const result = await verifyPaystackTransaction(reference);
@@ -28,48 +29,59 @@ export default async function PaymentCompletePage({
       if (!verifiedPayment) {
         throw new Error('Paystack payment details are missing');
       }
-      const metadata = verifiedPayment.metadata;
-      const email = metadata?.customer_email;
-      const address = metadata?.delivery_address;
-      if (typeof email !== 'string') {
-        throw new Error('Paystack payment metadata is incomplete');
-      }
-
-      await recordConfirmedOrder(
-        {
-          reference,
-          amount: verifiedPayment.amount / getPaystackAmountMultiplier(),
-          currency: verifiedPayment.currency,
-          email,
-          address,
-        },
-      );
 
       title = 'Payment successful';
       message =
-        'Your payment was confirmed by Paystack. We will process your order shortly.';
+        'Your payment was confirmed by Paystack. Your order is being processed.';
+      isPending = false;
     } else {
       const paymentStatus = verifiedPayment?.status?.toLowerCase();
-      const paymentFailed = paymentStatus === 'failed' || paymentStatus === 'declined';
-      title = paymentFailed ? 'Payment failed to process' : 'Payment not completed';
-      message =
-        result.data?.gateway_response ||
-        result.message ||
-        'The payment was not successful.';
+      const paymentFailed = paymentStatus === 'failed' || paymentStatus === 'declined' || paymentStatus === 'abandoned';
+      const paymentPending = paymentStatus === 'pending' || paymentStatus === 'ongoing' || paymentStatus === 'processing';
+
+      if (paymentPending) {
+        title = 'Payment still processing';
+        message = 'Paystack has not confirmed this payment yet. Refresh this page in a moment to check again.';
+        isPending = true;
+      } else {
+        title = paymentFailed ? 'Payment failed to process' : 'Payment not completed';
+        message =
+          result.data?.gateway_response ||
+          result.message ||
+          'The payment was not successful.';
+        isPending = false;
+
+        if (paymentFailed) {
+          // Mark the intent terminal so it stops showing as an open/pending
+          // checkout once Paystack has definitively rejected or timed it out.
+          await prisma.checkoutIntent.updateMany({
+            where: { reference, status: 'PENDING' },
+            data: { status: paymentStatus === 'abandoned' ? 'ABANDONED' : 'FAILED' },
+          });
+        }
+      }
     }
   } catch (error) {
     console.error('Paystack verification failed:', error);
   }
 
-  return <PaymentResult title={title} message={message} />;
+  return <PaymentResult title={title} message={message} reference={isPending ? reference : undefined} />;
 }
 
-function PaymentResult({ title, message }: { title: string; message: string }) {
+function PaymentResult({ title, message, reference }: { title: string; message: string; reference?: string }) {
   return (
     <main className="mx-auto max-w-2xl p-8 text-center text-slate-900 dark:text-slate-100">
       <h1 className="text-3xl font-bold">{title}</h1>
       <p className="mt-4 text-slate-600 dark:text-slate-300">{message}</p>
-      <div className="mt-8 flex justify-center gap-3">
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        {reference ? (
+          <Link
+            href={`/cart/checkout/complete?reference=${encodeURIComponent(reference)}`}
+            className="rounded-lg bg-emerald-600 px-6 py-3 font-semibold text-white"
+          >
+            Check again
+          </Link>
+        ) : null}
         <Link href="/cart" className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white">
           Try again
         </Link>
