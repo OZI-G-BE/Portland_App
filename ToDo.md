@@ -46,10 +46,10 @@ Priority levels:
 ### Secrets and deployment
 
 - [x] Rotate any Paystack, SMTP, or Google app-password credentials that have been exposed during development or chat.
-- [ ] Add production environment validation for `DATABASE_URL`, `AUTH_SECRET`, Paystack keys, and SMTP settings with clear startup errors.
+- [x] Add production environment validation for `DATABASE_URL`, `AUTH_SECRET`, Paystack keys, and SMTP settings with clear startup errors.
 - [x] Confirm Vercel has all required production variables, not only local `.env.local` values.
-- [ ] Run `prisma migrate deploy` during deployment or as a controlled release step; never rely on local schema state.
-- [ ] Add a production-safe database connection strategy and verify Prisma connection pooling under serverless concurrency.
+- [x] Run `prisma migrate deploy` during deployment or as a controlled release step; never rely on local schema state.
+- [x] Add a production-safe database connection strategy and verify Prisma connection pooling under serverless concurrency.
 - [ ] Document Paystack webhook, callback, allowed domains, live/test keys, and deployment URLs in the release runbook.
 
 ## P1: Production Reliability
