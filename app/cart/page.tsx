@@ -2,11 +2,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { cookies } from 'next/headers';
 import { clearCart } from '@/app/actions/cart';
-import type { CartItem } from '@/app/actions/cart';
 import { getPaystackCurrency } from '@/lib/paystack';
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { resolveCart } from '@/lib/cart';
 import PaystackCheckoutButton from '@/app/cart/PaystackCheckoutButton';
+import CartItemControls from '@/app/cart/CartItemControls';
 
 export default async function CartPage() {
   const cookieStore = await cookies();
@@ -19,13 +20,8 @@ export default async function CartPage() {
       })
     : null;
 
-  let cart: CartItem[] = [];
-
-  try {
-    cart = rawCart ? JSON.parse(rawCart) : [];
-  } catch {
-    cart = [];
-  }
+  const resolved = await resolveCart(rawCart);
+  const cart = resolved.cart;
 
   const subtotal = cart.reduce(
     (sum, item) => sum + item.price * item.quantity,
@@ -62,6 +58,16 @@ export default async function CartPage() {
 
         {cart.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center dark:border-zinc-700 dark:bg-zinc-800/60">
+            {resolved.malformed ? (
+              <p className="mb-4 text-sm text-red-600" role="alert">
+                Your cart data could not be read. Please add your products again.
+              </p>
+            ) : null}
+            {resolved.unavailableProductIds.length > 0 ? (
+              <p className="mb-4 text-sm text-amber-700" role="alert">
+                The products in this cart are no longer available.
+              </p>
+            ) : null}
             <p className="text-lg font-medium">Your cart is empty.</p>
             <Link href="/" className="mt-4 inline-block rounded-lg bg-cyan-600 px-4 py-2 font-semibold text-white hover:bg-cyan-700">
               Continue shopping
@@ -70,6 +76,21 @@ export default async function CartPage() {
         ) : (
           <div className="grid gap-8 lg:grid-cols-[1.5fr_0.9fr]">
             <div className="space-y-4">
+              {resolved.malformed ? (
+                <p className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-700" role="alert">
+                  Your cart data could not be read. Please add your products again.
+                </p>
+              ) : null}
+              {resolved.unavailableProductIds.length > 0 ? (
+                <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+                  Some products are no longer available and were excluded from checkout.
+                </p>
+              ) : null}
+              {resolved.overStockProductIds.length > 0 ? (
+                <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+                  One or more quantities exceed current stock. Reduce them before paying.
+                </p>
+              ) : null}
               {cart.map((item) => (
                 <div
                   key={item.productId}
@@ -90,9 +111,7 @@ export default async function CartPage() {
 
                   <div className="flex-1">
                     <h2 className="text-lg font-semibold">{item.name}</h2>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      Quantity: {item.quantity}
-                    </p>
+                    <CartItemControls productId={item.productId} quantity={item.quantity} />
                     <p className="mt-3 font-semibold">
                       {formatAmount(item.price * item.quantity)}
                     </p>

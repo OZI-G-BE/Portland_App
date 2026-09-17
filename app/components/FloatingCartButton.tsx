@@ -1,18 +1,11 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
-import type { CartItem } from '@/app/actions/cart';
+import { CART_COOKIE, parseCartCookie } from '@/lib/cart';
 
 export default async function FloatingCartButton() {
   const cookieStore = await cookies();
-  const rawCart = cookieStore.get('portland-cart')?.value;
-
-  let cart: CartItem[] = [];
-
-  try {
-    cart = rawCart ? JSON.parse(rawCart) : [];
-  } catch {
-    cart = [];
-  }
+  const parsed = parseCartCookie(cookieStore.get(CART_COOKIE)?.value);
+  const cart = parsed.items;
 
   if (cart.length === 0) return null;
 

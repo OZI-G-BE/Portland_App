@@ -69,11 +69,11 @@ Priority levels:
 
 ### Checkout and cart
 
-- [ ] Consolidate the old `/cart/checkout` flow with the primary `/cart` checkout flow, or clearly redirect one to the other. Both currently exist with different payment components and behavior.
-- [ ] Make the checkout page use the same authentication, address selector, server pricing, and zero-total logic as the cart page.
-- [ ] Add remove-item and quantity update controls with server-side validation and optimistic/pending UI.
-- [ ] Handle expired, malformed, oversized, and unavailable cart cookies safely. Add a maximum item count and cookie-size strategy.
-- [ ] Avoid storing authoritative price data in the cookie. Store product IDs and quantities only, then resolve names, prices, images, and stock from Prisma.
+- [x] Consolidate the old `/cart/checkout` flow with the primary `/cart` checkout flow, or clearly redirect one to the other. `/cart/checkout` now redirects to `/cart`, which owns the shared payment and address flow.
+- [x] Make the checkout page use the same authentication, address selector, server pricing, and zero-total logic as the cart page.
+- [x] Add remove-item and quantity update controls with server-side validation and pending UI.
+- [x] Handle expired, malformed, oversized, and unavailable cart cookies safely. Cart state now has maximum item and cookie-size limits.
+- [x] Avoid storing authoritative price data in the cookie. New cookies store product IDs and quantities only; Prisma supplies names, prices, images, and stock.
 - [x] Add clear delivery fee, tax, discount, and total rules. The cart now shows "Free" delivery instead of the misleading "Calculated at checkout", matching the total that already excludes any delivery charge.
 - [x] Preserve selected checkout address and checkout intent across payment redirects. `recordConfirmedOrder` always finalizes from the server-side `CheckoutIntent` (address, amount, currency, cart) rather than the redirect URL or provider metadata.
 - [x] Add a clear payment recovery screen for browser closure, pending verification, duplicate submission, and webhook delays. The complete page now distinguishes "still processing" from "failed"/"not completed" and offers a "Check again" link that re-verifies the same reference.
