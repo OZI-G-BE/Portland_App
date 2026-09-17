@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getSession } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const allowedStatuses = new Set([
@@ -15,10 +15,7 @@ const allowedStatuses = new Set([
 ]);
 
 export async function updateOrderStatus(formData: FormData) {
-  const session = await getSession();
-  if (!session || session.role !== "admin") {
-    throw new Error("Only administrators can update orders.");
-  }
+  await requireAdmin();
 
   const orderId = Number(formData.get("orderId"));
   const status = String(formData.get("status"));

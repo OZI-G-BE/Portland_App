@@ -1,10 +1,17 @@
 import "dotenv/config";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
+import { validatePassword } from "@/lib/validation";
 
 async function main() {
-  const email = "admin@portland.com";
-  const password = "portland123";
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+
+  if (!email || !password) {
+    throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD must be provided when creating an admin user.");
+  }
+  const passwordError = validatePassword(password);
+  if (passwordError) throw new Error(passwordError);
 
   const existing = await prisma.user.findUnique({ where: { email } });
 

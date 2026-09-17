@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { getApiUser } from '@/lib/auth';
 import { verifyPaystackTransaction } from '@/lib/paystack';
 import { prisma } from '@/lib/prisma';
 
 export async function GET(request: Request) {
-  const session = await getSession();
+  const session = await getApiUser();
   if (!session) {
     return NextResponse.json({ error: 'You must be signed in.' }, { status: 401 });
   }

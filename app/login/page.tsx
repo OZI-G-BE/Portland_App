@@ -99,6 +99,12 @@ export default function LoginPage() {
           Need an account? <Link href="/signup" className="font-medium text-cyan-600 hover:text-cyan-500">Create one</Link>
         </p>
         <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300">
+          <Link href="/forgot-password" className="font-medium text-cyan-600 hover:text-cyan-500">Forgot your password?</Link>
+        </p>
+        <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300">
+          <Link href="/verify-email" className="font-medium text-cyan-600 hover:text-cyan-500">Resend verification email</Link>
+        </p>
+        <p className="mt-2 text-center text-sm text-gray-600 dark:text-gray-300">
           Need to go back? <Link href="/" className="font-medium text-cyan-600 hover:text-cyan-500">Return home</Link>
         </p>
       </div>

@@ -1,14 +1,9 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { updateOrderStatus } from "./actions";
 
 export default async function AdminPage() {
-  const session = await getSession();
-
-  if (!session || session.role !== "admin") {
-    redirect(session ? "/" : "/login");
-  }
+  const session = await requireAdmin();
 
   // Independent dashboard queries run together so a slow metric does not
   // unnecessarily delay every other panel.

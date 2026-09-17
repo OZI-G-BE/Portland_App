@@ -43,16 +43,24 @@ export async function recordConfirmedOrder(
     const cart = parseCart(JSON.stringify(intent.cart));
     const email = intent.email;
     const address = intent.address;
-
-    const customer = await transaction.customer.upsert({
-      where: { email },
-      update: address ? { address: { push: address } } : {},
-      create: {
-        name: email,
-        email,
-        address: address ? [address] : [],
-      },
-    });
+    const linkedCustomer = intent.userId
+      ? await transaction.customer.findUnique({ where: { userId: intent.userId } })
+      : null;
+    const customer = linkedCustomer
+      ? await transaction.customer.update({
+          where: { id: linkedCustomer.id },
+          data: address && !linkedCustomer.address.includes(address) ? { address: { push: address } } : {},
+        })
+      : await transaction.customer.upsert({
+          where: { email },
+          update: intent.userId ? { userId: intent.userId, ...(address ? { address: { push: address } } : {}) } : {},
+          create: {
+            name: email,
+            email,
+            userId: intent.userId,
+            address: address ? [address] : [],
+          },
+        });
 
     const order = await transaction.order.create({
       data: {

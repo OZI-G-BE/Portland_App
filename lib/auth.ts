@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 
@@ -28,6 +28,15 @@ export async function hashPassword(password: string) {
 
 export async function verifyPassword(password: string, passwordHash: string) {
   return bcrypt.compare(password, passwordHash);
+}
+
+export function createOneTimeToken() {
+  const token = randomBytes(32).toString("hex");
+  return { token, tokenHash: createHash("sha256").update(token).digest("hex") };
+}
+
+export function hashOneTimeToken(token: string) {
+  return createHash("sha256").update(token).digest("hex");
 }
 
 export function createSessionToken(session: SessionUser) {
@@ -100,4 +109,25 @@ export async function requireSession() {
   }
 
   return session;
+}
+
+export async function requireUser() {
+  return requireSession();
+}
+
+export async function requireAdmin() {
+  const session = await requireSession();
+  if (session.role !== "admin") {
+    redirect("/");
+  }
+  return session;
+}
+
+export async function getApiUser() {
+  return getSession();
+}
+
+export async function getApiAdmin() {
+  const session = await getSession();
+  return session?.role === "admin" ? session : null;
 }

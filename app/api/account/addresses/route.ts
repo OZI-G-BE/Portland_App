@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getApiUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { sameOriginOrError } from "@/lib/security";
 
 export async function GET() {
-  const session = await getSession();
+  const session = await getApiUser();
   if (!session) {
     return NextResponse.json({ message: "You must be signed in." }, { status: 401 });
   }
@@ -19,7 +20,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await getSession();
+  const originError = sameOriginOrError(request);
+  if (originError) return originError;
+  const session = await getApiUser();
   if (!session) {
     return NextResponse.json({ message: "You must be signed in." }, { status: 401 });
   }

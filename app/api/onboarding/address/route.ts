@@ -1,9 +1,16 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendVerificationEmail } from "@/lib/email";
+import { hashOneTimeToken } from "@/lib/auth";
+import { consumeRateLimit, getRequestAddress } from "@/lib/rate-limit";
+import { sameOriginOrError } from "@/lib/security";
 
 export async function POST(request: Request) {
   try {
+    const originError = sameOriginOrError(request);
+    if (originError) return originError;
+    const rate = await consumeRateLimit(`verification:ip:${getRequestAddress(request)}`, 11, 60 * 60 * 1000);
+    if (!rate.allowed) return NextResponse.json({ message: "Too many verification email requests. Try again later." }, { status: 429 });
     const body = await request.json();
     const token = String(body.token || "").trim();
     const address = String(body.address || "").trim();
@@ -14,7 +21,7 @@ export async function POST(request: Request) {
 
     const user = await prisma.user.findFirst({
       where: {
-        emailVerificationToken: token,
+        emailVerificationToken: hashOneTimeToken(token),
         emailVerificationExpiresAt: { gt: new Date() },
       },
     });

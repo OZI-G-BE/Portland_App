@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { createSessionToken, verifyPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit, getRequestAddress } from "@/lib/rate-limit";
+import { sameOriginOrError } from "@/lib/security";
 
 export async function POST(request: Request) {
   try {
+    const originError = sameOriginOrError(request);
+    if (originError) return originError;
     const body = await request.json();
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
@@ -13,6 +17,12 @@ export async function POST(request: Request) {
         { message: "Email and password are required." },
         { status: 400 },
       );
+    }
+
+    const rate = await consumeRateLimit(`login:ip:${getRequestAddress(request)}`, 10, 15 * 60 * 1000);
+    const accountRate = await consumeRateLimit(`login:account:${email}`, 8, 15 * 60 * 1000);
+    if (!rate.allowed || !accountRate.allowed) {
+      return NextResponse.json({ message: "Too many login attempts. Try again later." }, { status: 429 });
     }
 
     const user = await prisma.user.findUnique({ where: { email } });

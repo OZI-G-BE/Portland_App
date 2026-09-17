@@ -1,14 +1,21 @@
 import { NextResponse } from "next/server";
-import { randomBytes } from "node:crypto";
-import { hashPassword } from "@/lib/auth";
+import { createOneTimeToken, hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { consumeRateLimit, getRequestAddress } from "@/lib/rate-limit";
+import { sameOriginOrError } from "@/lib/security";
+import { validatePassword } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
+    const originError = sameOriginOrError(request);
+    if (originError) return originError;
+    const rate = await consumeRateLimit(`signup:ip:${getRequestAddress(request)}`, 11, 60 * 60 * 1000);
+    if (!rate.allowed) return NextResponse.json({ message: "Too many signup attempts. Try again later." }, { status: 429 });
     const body = await request.json();
     const name = String(body.name || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
+    const passwordConfirmation = String(body.passwordConfirmation || "");
     const phone = String(body.phone || "").trim();
 
     if (!name || !email || !password || !phone) {
@@ -18,11 +25,10 @@ export async function POST(request: Request) {
       );
     }
 
-    if (password.length < 6) {
-      return NextResponse.json(
-        { message: "Password must be at least 6 characters long." },
-        { status: 400 },
-      );
+    const passwordError = validatePassword(password);
+    if (passwordError) return NextResponse.json({ message: passwordError }, { status: 400 });
+    if (password !== passwordConfirmation) {
+      return NextResponse.json({ message: "Passwords do not match." }, { status: 400 });
     }
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
@@ -36,14 +42,14 @@ export async function POST(request: Request) {
 
     // Store only a random, expiring capability. The account cannot log in
     // until this token is redeemed by the email verification route.
-    const verificationToken = randomBytes(32).toString("hex");
+    const { token: verificationToken, tokenHash: verificationTokenHash } = createOneTimeToken();
     await prisma.user.create({
       data: {
         name,
         email,
         passwordHash: await hashPassword(password),
         phone,
-        emailVerificationToken: verificationToken,
+        emailVerificationToken: verificationTokenHash,
         emailVerificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         role: "customer",
       },

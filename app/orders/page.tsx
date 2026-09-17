@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const statusLabels: Record<string, string> = {
@@ -13,10 +12,7 @@ const statusLabels: Record<string, string> = {
 };
 
 export default async function OrdersPage() {
-  const session = await getSession();
-  if (!session) {
-    redirect("/login");
-  }
+  const session = await requireUser();
 
   // Customer ownership is derived from the signed session email; the page
   // never accepts an order/customer identifier from the URL.

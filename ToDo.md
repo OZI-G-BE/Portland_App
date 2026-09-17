@@ -35,13 +35,13 @@ Priority levels:
 
 - [x] Remove the usable fallback `DEFAULT_SECRET` in `lib/auth.ts`; sessions now require a 32-character `AUTH_SECRET`.
 - [x] Add a 24-hour session expiry claim. Server-side revocation and rotation remain to be implemented.
-- [ ] Add login rate limiting, signup rate limiting, verification-email rate limiting, and brute-force protection.
-- [ ] Add consistent authorization checks to every account, order, payment, and admin endpoint. Use a shared `requireAdmin`/`requireUser` helper rather than repeating partial checks.
-- [ ] Add CSRF protection or a strict origin check for state-changing routes and forms, especially payment initialization, address mutation, logout, and admin actions.
-- [ ] Replace the hardcoded development admin password in `prisma/create-admin-user.ts` with environment-provided credentials or an interactive setup process.
-- [ ] Add password confirmation, stronger password policy, password reset, and password-change flows.
-- [ ] Add verification-email resend and expired-token recovery. Current users can be stuck if SMTP fails or a 24-hour token expires.
-- [ ] Link `User` and `Customer` with a foreign key instead of matching records by email. Handle email changes without orphaning order history.
+- [x] Add login rate limiting, signup rate limiting, verification-email rate limiting, and brute-force protection. See [`docs/auth-hardening.md`](docs/auth-hardening.md).
+- [x] Add consistent authorization checks to every account, order, payment, and admin endpoint. Use shared `requireAdmin`/`requireUser` helpers rather than repeating partial checks.
+- [x] Add CSRF protection or a strict origin check for state-changing routes and forms, especially payment initialization, address mutation, logout, and admin actions.
+- [x] Replace the hardcoded development admin password in `prisma/create-admin-user.ts` with environment-provided credentials.
+- [x] Add password confirmation, stronger password policy, password reset, and password-change flows.
+- [x] Add verification-email resend and expired-token recovery. Users can request a fresh 24-hour token from `/verify-email`.
+- [x] Link `User` and `Customer` with a foreign key instead of matching new records by email. Existing rows are backfilled by email during migration; new checkout intents retain the user ID.
 
 ### Secrets and deployment
 

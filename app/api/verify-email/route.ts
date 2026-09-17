@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { hashOneTimeToken } from "@/lib/auth";
 
 export async function GET(request: Request) {
   const token = new URL(request.url).searchParams.get("token");
@@ -11,7 +12,7 @@ export async function GET(request: Request) {
   // The token is single-use: it is cleared immediately after verification.
   const user = await prisma.user.findFirst({
     where: {
-      emailVerificationToken: token,
+      emailVerificationToken: hashOneTimeToken(token),
       emailVerificationExpiresAt: { gt: new Date() },
     },
   });

@@ -7,14 +7,17 @@ import {
 } from '@/lib/paystack';
 import { getZeroValuePayment } from '@/lib/orders';
 import type { CartItem } from '@/app/actions/cart';
-import { getSession } from '@/lib/auth';
+import { getApiUser } from '@/lib/auth';
+import { sameOriginOrError } from '@/lib/security';
 import { recordConfirmedOrder } from '@/lib/orders';
 import { prisma } from '@/lib/prisma';
 
 export async function POST(request: Request) {
+  const originError = sameOriginOrError(request);
+  if (originError) return originError;
   // Payment initialization is authenticated because the cart and checkout
   // intent are tied to the signed-in account.
-  const session = await getSession();
+  const session = await getApiUser();
   if (!session) {
     return NextResponse.json(
       { error: 'You must be signed in to purchase.' },
@@ -50,7 +53,7 @@ export async function POST(request: Request) {
     const cookieStore = await cookies();
     const user = await prisma.user.findUnique({
       where: { email: session.email },
-      select: { address: true },
+      select: { id: true, address: true },
     });
     if (!user?.address.includes(address)) {
       return NextResponse.json({ error: 'Select a saved delivery address.' }, { status: 400 });
@@ -130,6 +133,7 @@ export async function POST(request: Request) {
       data: {
         reference,
         userEmail: session.email,
+        userId: user.id,
         email,
         amount: total,
         currency: getPaystackCurrency(),
