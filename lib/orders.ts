@@ -47,13 +47,17 @@ export async function recordConfirmedOrder(
       ? await transaction.customer.findUnique({ where: { userId: intent.userId } })
       : null;
     const customer = linkedCustomer
-      ? await transaction.customer.update({
-          where: { id: linkedCustomer.id },
-          data: address && !linkedCustomer.address.includes(address) ? { address: { push: address } } : {},
-        })
+      ? (address
+          ? await transaction.$executeRaw`
+              UPDATE "Customer"
+              SET "address" = array_append("address", ${address})
+              WHERE "id" = ${linkedCustomer.id}
+                AND NOT (${address} = ANY("address"))
+            `.then(() => transaction.customer.findUniqueOrThrow({ where: { id: linkedCustomer.id } }))
+          : linkedCustomer)
       : await transaction.customer.upsert({
           where: { email },
-          update: intent.userId ? { userId: intent.userId, ...(address ? { address: { push: address } } : {}) } : {},
+          update: intent.userId ? { userId: intent.userId } : {},
           create: {
             name: email,
             email,
@@ -61,6 +65,15 @@ export async function recordConfirmedOrder(
             address: address ? [address] : [],
           },
         });
+
+    if (!linkedCustomer && address) {
+      await transaction.$executeRaw`
+        UPDATE "Customer"
+        SET "address" = array_append("address", ${address})
+        WHERE "id" = ${customer.id}
+          AND NOT (${address} = ANY("address"))
+      `;
+    }
 
     const order = await transaction.order.create({
       data: {
@@ -105,6 +118,23 @@ export async function recordConfirmedOrder(
       if (updated.count !== 1) {
         throw new Error(`Insufficient stock for ${item.name}`);
       }
+
+      const stock = await transaction.product.findUniqueOrThrow({
+        where: { id: productId },
+        select: { current_stock: true },
+      });
+      const stockAfter = stock.current_stock ?? 0;
+      await transaction.inventoryAdjustment.create({
+        data: {
+          productId,
+          quantityDelta: -item.quantity,
+          stockBefore: stockAfter + item.quantity,
+          stockAfter,
+          reason: `Order ${payment.reference}`,
+          source: 'ORDER',
+          actorEmail: intent.email,
+        },
+      });
     }
 
     await transaction.checkoutIntent.update({

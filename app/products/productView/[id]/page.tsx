@@ -25,36 +25,6 @@ export default async function ProductPage({params}: ItemProps) {
     return <p>Product not found.</p>;
   }
 
-interface Product {
-  id: string;
-  name: string;
-  price: number;
-  item_description: string;
-  collection: string;
-  manufacturer: string;
-  images: string[];
-  maxQty: number;
-//   colors: string[];
-
-}
-
-
-const MOCK_PRODUCT: Product = {
-    id: 'prod_98723',
-    name: mainItem.item_description || 'Product',
-      price: mainItem.price || 0,
-      item_description: mainItem.item_description || 'Product',
-      images: [
-    mainItem.Image_URL || '/placeholder.png'
-      ],
-      maxQty: mainItem.current_stock || 0,
-    //   colors: ['Charcoal Black', 'Desert Tan', 'Olive Drab'],
-    
-      collection: "jax",
-      manufacturer: "nlue"
-    };
-
-
   return(<>
   <BackButton fallbackUrl='../'/>
   <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 font-sans text-slate-900 dark:text-slate-100">
@@ -76,7 +46,7 @@ const MOCK_PRODUCT: Product = {
         <div className="flex flex-col gap-8">
           {/* Thumbnails */}
           <div className="grid grid-cols-5 gap-4">
-            {MOCK_PRODUCT.images.map((img, index) => (
+            {[mainItem.Image_URL || '/placeholder.png'].map((img, index) => (
               <button
                 key={index}
                 // onClick={() => mainItem.Image_URL = img}
@@ -86,7 +56,7 @@ const MOCK_PRODUCT: Product = {
               >
                 <Image
                   src={img}
-                  alt={`${MOCK_PRODUCT.name} detail view ${index + 1}`}
+                  alt={`${mainItem.item_description || mainItem.code} detail view ${index + 1}`}
                   fill
                   className="object-cover object-center"
                 />

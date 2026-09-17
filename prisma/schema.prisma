@@ -52,10 +52,12 @@ model Product {
   // Link to Category
   categoryId       Int
   category         category     @relation(fields: [categoryId], references: [id])
+  inventoryAdjustments InventoryAdjustment[]
 
   // Optional: Speeds up database queries when filtering by brand or category
   @@index([manufacturerId])
   @@index([categoryId])
+  @@index([current_stock])
 }
 
 model category {
@@ -194,4 +196,32 @@ model Sold_Items {
   date             DateTime @default(now())
   customerId       Int
   Customer         Customer @relation(fields: [customerId], references: [id])
+}
+
+model InventoryAdjustment {
+  id          Int      @id @default(autoincrement())
+  productId   Int
+  product     Product  @relation(fields: [productId], references: [id])
+  quantityDelta Int
+  stockBefore Int
+  stockAfter  Int
+  reason      String
+  source      String
+  actorEmail  String?
+  createdAt   DateTime @default(now())
+
+  @@index([productId, createdAt])
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  actorEmail String?
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorEmail, createdAt])
 }

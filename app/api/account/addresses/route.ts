@@ -33,18 +33,14 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "An address is required." }, { status: 400 });
   }
 
-  const user = await prisma.user.findUnique({
-    where: { email: session.email },
-    select: { address: true },
-  });
-  const addresses = user?.address ?? [];
-
-  if (!addresses.includes(address)) {
-    await prisma.user.update({
-      where: { email: session.email },
-      data: { address: { push: address } },
-    });
-  }
+  // The array predicate is evaluated while the row is locked by PostgreSQL,
+  // so concurrent identical requests cannot append the same address twice.
+  await prisma.$executeRaw`
+    UPDATE "User"
+    SET "address" = array_append("address", ${address})
+    WHERE "email" = ${session.email}
+      AND NOT (${address} = ANY("address"))
+  `;
 
   return NextResponse.json({ address });
 }

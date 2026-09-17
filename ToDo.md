@@ -56,16 +56,16 @@ Priority levels:
 
 ### Catalog and inventory
 
-- [ ] Replace the legacy encoded filter parsing in `app/products/[id]/page.tsx` with a structured query/filter format. Current `replaceAll`/`decodeURIComponent` parsing is brittle for spaces, colons, and malformed routes.
+- [x] Replace the legacy encoded filter parsing in `app/products/[id]/page.tsx` with a structured query/filter format. Filter type is now the route segment and the filter name is a validated query parameter; see [`docs/catalog-filter-migration.md`](docs/catalog-filter-migration.md).
 - [x] Move pagination into Prisma queries with `skip`/`take` and a count query. `fetchProducts` now pages and counts in the database.
 - [x] Handle empty results and `totalPages === 0` explicitly. The catalog page shows an empty-state message and clamps to at least one page.
 - [x] Validate route IDs and return `notFound()` for invalid product IDs and filters.
 - [x] Enforce stock limits in `addToCart`. Quantities above `current_stock` are rejected server-side; checkout already re-validates stock.
-- [ ] Add atomic reservation or final stock validation for concurrent checkouts. The current order transaction can fail after payment if stock changed.
-- [ ] Prevent duplicate addresses when onboarding and checkout save addresses. The current order/customer update can push duplicates.
-- [ ] Replace the mock product object and hardcoded values in `app/products/productView/clientSide.tsx` with the actual product model data.
-- [ ] Remove legacy `Jaquar_Items` and `Alca_Plast_Items` access or formally document and isolate them if migration compatibility is still required.
-- [ ] Add inventory adjustment history, supplier/import validation, stock reconciliation, and audit logs for admin changes.
+- [x] Add atomic reservation or final stock validation for concurrent checkouts. Final order fulfillment conditionally decrements stock inside the order transaction.
+- [x] Prevent duplicate addresses when onboarding and checkout save addresses. Address appends now use atomic duplicate checks.
+- [x] Replace the mock product object and hardcoded values in `app/products/productView/clientSide.tsx` with the actual product model data.
+- [x] Remove legacy `Jaquar_Items` and `Alca_Plast_Items` access or formally document and isolate them if migration compatibility is still required. Legacy tables remain preserved but are isolated and documented.
+- [x] Add inventory adjustment history, supplier/import validation, stock reconciliation, and audit logs for admin changes. See [`docs/inventory-and-catalog-hardening.md`](docs/inventory-and-catalog-hardening.md).
 
 ### Checkout and cart
 

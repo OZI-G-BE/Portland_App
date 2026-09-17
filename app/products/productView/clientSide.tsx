@@ -3,29 +3,16 @@
 import { useState } from 'react';
 import { addToCart } from '@/app/actions/cart';
 // 1. Type Definitions
-interface Product {
-  id: string;
-  name: string;
-  price: number;
-  item_description: string;
-  collection: string;
-  manufacturer: string;
-  images: string[];
-  maxQty: number;
-//   colors: string[];
-
-}
-
 interface MainItem {
   id: number;
+  code: string;
+  collection: string | null;
   item_description: string | null;
   price: number | null;
   Image_URL: string | null;
   current_stock: number | null;
+  manufacturer: { name: string };
 }
-
-// 2. Mock Product Data
-
 
 
 export default function ProductView_CS({
@@ -36,30 +23,11 @@ export default function ProductView_CS({
 productModel: string;
 }) {
     
-
-    const MOCK_PRODUCT: Product = {
-    id: 'prod_98723',
-      name: mainItem.item_description || 'Product',
-        price: mainItem.price || 0,
-        item_description: mainItem.item_description || 'Product',
-      images: [
-      mainItem.Image_URL || ''
-      ],
-      maxQty: mainItem.current_stock || 0,
-    //   colors: ['Charcoal Black', 'Desert Tan', 'Olive Drab'],
-    
-      collection: "jax",
-      manufacturer: "nlue"
-    };
-    
-  // 3. State Management
-
-  // use new function in fetchTables.ts to find the exact item using its id rather than its code
-  const [product] = useState<Product>(MOCK_PRODUCT);
+  const productName = mainItem.item_description || mainItem.code;
+  const productPrice = mainItem.price ?? 0;
   const [selectedImage] = useState<string>(
-    mainItem.Image_URL || '',
+    mainItem.Image_URL || '/placeholder.png',
   );
-//   const [selectedColor, setSelectedColor] = useState<string>(MOCK_PRODUCT.colors[0]);
   const [quantity, setQuantity] = useState<number>(1);
   const [isAdding, setIsAdding] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
@@ -78,13 +46,13 @@ productModel: string;
       await addToCart({
         productId: String(mainItem.id),
         productModel,
-        name: product.name,
-        price: product.price,
+        name: productName,
+        price: productPrice,
         image: selectedImage,
         quantity,
       });
 
-      setStatusMessage({ text: `${quantity}x ${product.name} added to cart.`, tone: 'success' });
+      setStatusMessage({ text: `${quantity}x ${productName} added to cart.`, tone: 'success' });
     } catch (error) {
       console.error('Failed to add item to cart:', error);
       setStatusMessage({
@@ -106,13 +74,13 @@ productModel: string;
         <div className="flex flex-col justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-4xl">
-              {product.name}
+              {productName}
             </h1>
             <p className="mt-4 text-3xl font-semibold text-slate-900 dark:text-slate-100">
-              ₦{(product.price * quantity).toFixed(2)}
+              ₦{(productPrice * quantity).toFixed(2)}
             </p>
             <p className="mt-6 text-base leading-relaxed text-slate-700 dark:text-slate-100">
-              {product.item_description}
+              {mainItem.item_description || productName}
             </p>
 
             {/* Color Picker
@@ -155,7 +123,7 @@ productModel: string;
               <button
                 type="button"
                 onClick={incrementQuantity}
-                disabled={quantity >= product.maxQty}
+                disabled={quantity >= (mainItem.current_stock ?? 0)}
                 className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-slate-800 text-xl font-medium transition-colors"
               >
                 &#43;

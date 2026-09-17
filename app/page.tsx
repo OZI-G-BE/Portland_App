@@ -18,12 +18,14 @@ export default async function Home() {
   const filters = [
     ...manufacturers.map((manufacturer) => ({
       title: manufacturer.name.replace(/_/g, " "),
-      filter: `manufacturer:${manufacturer.name}`,
+      filterType: "manufacturer" as const,
+      filterValue: manufacturer.name,
       mark: manufacturer.name.slice(0, 2).toUpperCase(),
     })),
     ...categories.map((category) => ({
       title: category.name.replace(/_/g, " "),
-      filter: `category:${category.name}`,
+      filterType: "category" as const,
+      filterValue: category.name,
       mark: category.name.slice(0, 2).toUpperCase(),
     })),
   ];
@@ -45,7 +47,8 @@ export default async function Home() {
             <Card
               key={item.title}
               title={item.title}
-              category={item.filter}
+              filterType={item.filterType}
+              filterValue={item.filterValue}
               mark={item.mark}
               accent={accents[index % accents.length]}
             />

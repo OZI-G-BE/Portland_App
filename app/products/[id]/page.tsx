@@ -6,23 +6,20 @@ import BackButton from '@/components/BackBtn/page';
 
 type ProductPageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ name?: string | string[]; page?: string | string[] }>;
 };
 
 const itemsPerPage = 6;
 
 export default async function ProductPage({ params, searchParams }: ProductPageProps) {
   const { id } = await params;
-  const { page = '1' } = await searchParams;
-  const requestedPage = parseInt(page as string);
+  const { name, page = '1' } = await searchParams;
+  const filter = typeof name === 'string' ? name.trim() : '';
+  const requestedPage = typeof page === 'string' ? parseInt(page, 10) : NaN;
   const currentPage = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+  const filterType = id;
 
-  // The route carries a `manufacturer:name` or `category:name` filter. Decode
-  // it before querying Prisma, then paginate the result for the catalog UI.
-  const [filterType, filterValue] = id.replaceAll('%20', '').replace(/%3A/g, ':').split(':');
-  const filter = decodeURIComponent(filterValue ?? '');
-
-  if ((filterType !== 'manufacturer' && filterType !== 'category') || !filter) {
+  if ((id !== 'manufacturer' && id !== 'category') || !filter || Array.isArray(name)) {
     notFound();
   }
 
@@ -64,7 +61,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
 <div className="text-slate-600 dark:text-zinc-100 text-base font-semibold mt-7">
 <div className="flex justify-center items-center gap-4  md:flex-row flex-col" aria-label="Pagination">
 
-<Link href={`?page=${prevPage}`} className={`${currentPage===1 ? ' gap-4 md:flex-row flex-col" aria-label="Pagination" opacity-45 cursor-not-allowed pointer-events-none' : ' gap-4  md:flex-row flex-col" aria-label="Pagination"'}`}>
+<Link href={`/products/${id}?name=${encodeURIComponent(filter)}&page=${prevPage}`} className={`${currentPage===1 ? ' gap-4 md:flex-row flex-col" aria-label="Pagination" opacity-45 cursor-not-allowed pointer-events-none' : ' gap-4  md:flex-row flex-col" aria-label="Pagination"'}`}>
         <button className="border-none rounded-lg bg-slate-900 text-white px-3.5 py-2.5 font-bold cursor-pointer hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed pointer-events-none transition-colors">
           Previous
         </button>
@@ -72,7 +69,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
 
          <p>Page {currentPage} of {totalPages}</p>     
 
-<Link href={`?page=${nextPage}`} className={`${currentPage===totalPages ? 'gap-4 md:flex-row flex-col" aria-label="Pagination" opacity-45 cursor-not-allowed pointer-events-none' : ' gap-4  md:flex-row flex-col" aria-label="Pagination"'}`}>
+<Link href={`/products/${id}?name=${encodeURIComponent(filter)}&page=${nextPage}`} className={`${currentPage===totalPages ? 'gap-4 md:flex-row flex-col" aria-label="Pagination" opacity-45 cursor-not-allowed pointer-events-none' : ' gap-4  md:flex-row flex-col" aria-label="Pagination"'}`}>
         <button className="border-none rounded-lg bg-slate-900 text-white px-3.5 py-2.5 font-bold cursor-pointer hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed pointer-events-none transition-colors">
           Next
         </button>        

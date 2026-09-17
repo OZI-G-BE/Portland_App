@@ -35,7 +35,7 @@ export default async function Header() {
                     {manufacturers.map((manufacturer) => (
                       <Link
                         key={manufacturer.id}
-                        href={`/products/${encodeURIComponent(`manufacturer:${manufacturer.name}`)}`}
+                        href={`/products/manufacturer?name=${encodeURIComponent(manufacturer.name)}`}
                         className="block rounded-md px-2 py-1.5 text-xs text-gray-700 hover:bg-cyan-50 hover:text-cyan-700 dark:text-gray-200 dark:hover:bg-zinc-700 dark:hover:text-cyan-300"
                       >
                         {manufacturer.name.replace(/_/g, " ")}
@@ -51,7 +51,7 @@ export default async function Header() {
                     {categories.map((category) => (
                       <Link
                         key={category.id}
-                        href={`/products/${encodeURIComponent(`category:${category.name}`)}`}
+                        href={`/products/category?name=${encodeURIComponent(category.name)}`}
                         className="block rounded-md px-2 py-1.5 text-xs text-gray-700 hover:bg-cyan-50 hover:text-cyan-700 dark:text-gray-200 dark:hover:bg-zinc-700 dark:hover:text-cyan-300"
                       >
                         {category.name.replace(/_/g, " ")}

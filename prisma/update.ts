@@ -3,6 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import Papa from 'papaparse';
 import fs from 'node:fs';
 import 'dotenv/config';
+import { validateInventoryImportRow } from '@/lib/inventory';
 // import {  } from '@prisma/client';
 
 const prisma = new PrismaClient({
@@ -56,22 +57,31 @@ async function main() {
 const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - ALCA PLAST.csv';
 const productItemsData = await parseCsvFile(csvFilePath);
 
-for (const item of productItemsData) {
+for (const [index, item] of productItemsData.entries()) {
 
   if (!item.code) {
     console.warn('Skipping item with missing or undefined Code');
     continue;
   }
 
-    await prisma.alca_Plast_Items.updateMany({
+  const validated = validateInventoryImportRow(item, index + 2);
+
+    const category = await prisma.category.findUnique({ where: { name: validated.category } });
+    if (!category) {
+      console.warn(`Skipping ${validated.code}: category ${validated.category} does not exist`);
+      continue;
+    }
+
+    const result = await prisma.product.updateMany({
         where:{
-            code:item.code
+            code:validated.code
         },
       data: { 
-        category: item.category}
+        categoryId: category.id,
+      },
     });
 
-console.log(`Updated item with code: ${item.code} new category updated to ${item.category}`);
+  console.log(`Updated ${result.count} product(s) with code: ${validated.code} to category ${validated.category}`);
 
     
   }} catch (e) {

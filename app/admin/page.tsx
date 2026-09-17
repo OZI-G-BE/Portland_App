@@ -1,13 +1,13 @@
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { updateOrderStatus } from "./actions";
+import { adjustProductStock, updateOrderStatus } from "./actions";
 
 export default async function AdminPage() {
   const session = await requireAdmin();
 
   // Independent dashboard queries run together so a slow metric does not
   // unnecessarily delay every other panel.
-  const [userCount, customerCount, productCount, lowStockProducts, orders, sales] =
+  const [userCount, customerCount, productCount, lowStockProducts, orders, sales, recentAdjustments] =
     await Promise.all([
       prisma.user.count(),
       prisma.customer.count(),
@@ -24,6 +24,11 @@ export default async function AdminPage() {
         take: 12,
       }),
       prisma.order.aggregate({ _sum: { amount: true } }),
+      prisma.inventoryAdjustment.findMany({
+        include: { product: true },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+      }),
     ]);
 
   const activeOrders = orders.filter(
@@ -100,6 +105,30 @@ export default async function AdminPage() {
           <div className="divide-y divide-slate-100 dark:divide-zinc-800">
             {lowStockProducts.map((product) => <div key={product.id} className="flex items-center justify-between gap-4 p-4"><div><p className="font-medium">{product.item_description || product.code}</p><p className="text-xs text-slate-500">{product.manufacturer.name} · {product.category.name}</p></div><span className="rounded-full bg-red-100 px-3 py-1 text-xs font-bold text-red-700 dark:bg-red-950/50 dark:text-red-300">{product.current_stock ?? 0} left</span></div>)}
             {lowStockProducts.length === 0 ? <p className="p-5 text-sm text-slate-500">No low-stock products.</p> : null}
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-8 rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="border-b border-slate-200 p-5 dark:border-zinc-700">
+          <h2 className="text-xl font-bold">Inventory adjustments</h2>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Every manual change records its reason, actor, and resulting stock.</p>
+        </div>
+        <div className="grid gap-6 p-5 lg:grid-cols-[1fr_2fr]">
+          <form action={adjustProductStock} className="space-y-3">
+            <input name="productId" type="number" min="1" required placeholder="Product ID" className="w-full rounded-md border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-800" />
+            <input name="quantityDelta" type="number" required placeholder="Adjustment (+/- units)" className="w-full rounded-md border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-800" />
+            <input name="reason" required placeholder="Reason" className="w-full rounded-md border border-slate-300 px-3 py-2 dark:border-zinc-600 dark:bg-zinc-800" />
+            <button type="submit" className="rounded-md bg-cyan-600 px-3 py-2 text-sm font-semibold text-white hover:bg-cyan-700">Record adjustment</button>
+          </form>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-140 text-left text-sm">
+              <thead className="text-xs uppercase tracking-wide text-slate-500"><tr><th className="py-2">Product</th><th className="py-2">Change</th><th className="py-2">Stock</th><th className="py-2">Reason</th><th className="py-2">Actor</th></tr></thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
+                {recentAdjustments.map((adjustment) => <tr key={adjustment.id}><td className="py-3">{adjustment.product.item_description || adjustment.product.code}</td><td className="py-3">{adjustment.quantityDelta > 0 ? "+" : ""}{adjustment.quantityDelta}</td><td className="py-3">{adjustment.stockBefore} → {adjustment.stockAfter}</td><td className="py-3">{adjustment.reason}</td><td className="py-3 text-xs text-slate-500">{adjustment.actorEmail || "system"}</td></tr>)}
+              </tbody>
+            </table>
+            {recentAdjustments.length === 0 ? <p className="py-3 text-sm text-slate-500">No adjustments recorded yet.</p> : null}
           </div>
         </div>
       </section>
