@@ -4,6 +4,7 @@ import { fetchProductById } from '@/components/functions/fetchTable';
 import Image from 'next/image';
 import ProductView_CS from '../clientSide';
 import BackButton from '@/components/BackBtn/page';
+import { notFound } from 'next/navigation';
 
 type ItemProps = {
   params: Promise<{ id: string }>;
@@ -17,12 +18,12 @@ export default async function ProductPage({params}: ItemProps) {
   const itemid = Number(id);
 
   if (!Number.isInteger(itemid) || itemid < 1) {
-    return <p>Product not found.</p>;
+    notFound();
   }
 
   const mainItem = await fetchProductById(itemid);
   if (!mainItem) {
-    return <p>Product not found.</p>;
+    notFound();
   }
 
   return(<>

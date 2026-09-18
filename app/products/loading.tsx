@@ -1,0 +1,3 @@
+export default function ProductsLoading() {
+  return <main className="mx-auto min-h-screen max-w-5xl px-5 py-12" aria-busy="true" aria-label="Loading products"><div className="h-9 w-64 animate-pulse rounded bg-slate-200 dark:bg-zinc-800" /><div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <div key={index} className="h-72 animate-pulse rounded-2xl bg-slate-200 dark:bg-zinc-800" />)}</div></main>;
+}

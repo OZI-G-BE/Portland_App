@@ -61,18 +61,14 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
 <div className="text-slate-600 dark:text-zinc-100 text-base font-semibold mt-7">
 <div className="flex justify-center items-center gap-4  md:flex-row flex-col" aria-label="Pagination">
 
-<Link href={`/products/${id}?name=${encodeURIComponent(filter)}&page=${prevPage}`} className={`${currentPage===1 ? ' gap-4 md:flex-row flex-col" aria-label="Pagination" opacity-45 cursor-not-allowed pointer-events-none' : ' gap-4  md:flex-row flex-col" aria-label="Pagination"'}`}>
-        <button className="border-none rounded-lg bg-slate-900 text-white px-3.5 py-2.5 font-bold cursor-pointer hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed pointer-events-none transition-colors">
-          Previous
-        </button>
+<Link aria-disabled={currentPage === 1} tabIndex={currentPage === 1 ? -1 : 0} href={`/products/${id}?name=${encodeURIComponent(filter)}&page=${prevPage}`} className={`rounded-lg bg-slate-900 px-3.5 py-2.5 font-bold text-white transition-colors hover:bg-slate-800 ${currentPage === 1 ? 'pointer-events-none cursor-not-allowed opacity-45' : ''}`}>
+  Previous
 </Link>
 
          <p>Page {currentPage} of {totalPages}</p>     
 
-<Link href={`/products/${id}?name=${encodeURIComponent(filter)}&page=${nextPage}`} className={`${currentPage===totalPages ? 'gap-4 md:flex-row flex-col" aria-label="Pagination" opacity-45 cursor-not-allowed pointer-events-none' : ' gap-4  md:flex-row flex-col" aria-label="Pagination"'}`}>
-        <button className="border-none rounded-lg bg-slate-900 text-white px-3.5 py-2.5 font-bold cursor-pointer hover:bg-slate-800 disabled:opacity-45 disabled:cursor-not-allowed pointer-events-none transition-colors">
-          Next
-        </button>        
+<Link aria-disabled={currentPage === totalPages} tabIndex={currentPage === totalPages ? -1 : 0} href={`/products/${id}?name=${encodeURIComponent(filter)}&page=${nextPage}`} className={`rounded-lg bg-slate-900 px-3.5 py-2.5 font-bold text-white transition-colors hover:bg-slate-800 ${currentPage === totalPages ? 'pointer-events-none cursor-not-allowed opacity-45' : ''}`}>
+  Next
 </Link>
       </div>
         

@@ -130,6 +130,7 @@ export default function PaystackCheckoutButton({
         {savedAddresses.length > 0 ? (
           <select
             id="delivery-address"
+            aria-label="Delivery address"
             value={selectedAddress}
             onChange={(event) => setSelectedAddress(event.target.value)}
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
@@ -144,6 +145,8 @@ export default function PaystackCheckoutButton({
         )}
         <div className="mt-3 flex gap-2">
           <input
+            id="new-delivery-address"
+            aria-label="New delivery address"
             type="text"
             value={newAddress}
             onChange={(event) => setNewAddress(event.target.value)}
@@ -162,10 +165,11 @@ export default function PaystackCheckoutButton({
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+        <label htmlFor="receipt-email" className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
           Email for receipt
         </label>
         <input
+          id="receipt-email"
           type="email"
           required
           value={email}
@@ -188,7 +192,8 @@ export default function PaystackCheckoutButton({
             : `Pay ${currency} securely`}
       </button>
 
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
+      <p role="status" aria-live="polite" className="sr-only">{isLoading ? 'Starting payment.' : isAddingAddress ? 'Saving address.' : ''}</p>
+      {error ? <p role="alert" aria-live="assertive" className="text-sm text-red-600 dark:text-red-400">{error}</p> : null}
     </div>
   );
 }

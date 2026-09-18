@@ -50,7 +50,7 @@ export default function AddressOnboardingPage() {
             <textarea id="address" value={address} onChange={(event) => setAddress(event.target.value)} className="min-h-32 w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-gray-900 shadow-sm outline-none transition focus:border-cyan-500 focus:ring-2 focus:ring-cyan-200 dark:border-zinc-600 dark:bg-zinc-900 dark:text-white" placeholder="Your delivery address" required />
           </div>
 
-          {error ? <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">{error}</p> : null}
+          {error ? <p role="alert" aria-live="assertive" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300">{error}</p> : null}
 
           <button type="submit" disabled={loading || !token} className="w-full rounded-lg bg-cyan-600 px-4 py-3 font-semibold text-white transition hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-70">
             {loading ? "Saving address..." : "Continue to email verification"}

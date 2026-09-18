@@ -26,6 +26,7 @@ export function OrderStatusForm({ orderId, currentStatus }: OrderStatusFormProps
       <form action={formAction} className="flex items-center gap-2">
         <input type="hidden" name="orderId" value={orderId} />
         <select
+          aria-label={`Order ${orderId} status`}
           name="status"
           defaultValue={currentStatus}
           disabled={isPending}

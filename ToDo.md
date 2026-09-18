@@ -108,19 +108,19 @@ Priority levels:
 
 ## P2: UX and Accessibility
 
-- [ ] Replace nested `Link` + `button` patterns with one semantic interactive element.
-- [ ] Fix the invalid SVG namespace in `components/BackBtn/page.tsx` (`http://w3.org` should be the correct SVG namespace) and prefer an icon library or accessible text.
-- [ ] Make the header responsive on mobile. The current navigation can overflow and the products dropdown is difficult to operate on touch screens.
-- [ ] Add keyboard support and accessible labels/focus states to dropdowns, pagination, cart controls, status selectors, and payment/address forms.
-- [ ] Add `aria-live` status regions for add-to-cart, payment, login, signup, verification, and admin mutations.
-- [ ] Add route-level `loading.tsx`, `error.tsx`, and not-found states for product, cart, orders, admin, and payment flows.
+- [x] Replace nested `Link` + `button` patterns with one semantic interactive element.
+- [x] Fix the invalid SVG namespace in `components/BackBtn/page.tsx` (`http://w3.org` should be the correct SVG namespace) and prefer an icon library or accessible text.
+- [x] Make the header responsive on mobile. The current navigation can overflow and the products dropdown is difficult to operate on touch screens.
+- [x] Add keyboard support and accessible labels/focus states to dropdowns, pagination, cart controls, status selectors, and payment/address forms.
+- [x] Add `aria-live` status regions for add-to-cart, payment, login, signup, verification, and admin mutations.
+- [x] Add route-level `loading.tsx`, `error.tsx`, and not-found states for product, cart, orders, admin, and payment flows.
 - [ ] Standardize typography, spacing, border radii, color tokens, and button variants across pages. Current pages mix slate, gray, indigo, cyan, and hardcoded one-off styles.
-- [ ] Replace the global Arial body font with the configured Geist variable or deliberately selected brand typography.
+- [x] Replace the global Arial body font with the configured Geist variable or deliberately selected brand typography.
 - [x] Use `next/image` in cart and checkout with explicit dimensions and external-image support.
 - [ ] Add responsive testing at mobile, tablet, desktop, and wide desktop sizes, including long product names, long addresses, empty states, and error messages.
 - [ ] Improve contrast and avoid text colors that become low-contrast across dark/light surfaces.
 - [ ] Add a real cart count and meaningful empty-cart navigation in the floating cart control.
-- [ ] Add user-facing confirmation before clearing a cart.
+- [x] Add user-facing confirmation before clearing a cart.
 
 ## P3: Code Quality and Performance
 

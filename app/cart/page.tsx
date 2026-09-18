@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { cookies } from 'next/headers';
-import { clearCart } from '@/app/actions/cart';
 import { getPaystackCurrency } from '@/lib/paystack';
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { resolveCart } from '@/lib/cart';
 import PaystackCheckoutButton from '@/app/cart/PaystackCheckoutButton';
 import CartItemControls from '@/app/cart/CartItemControls';
+import ClearCartButton from '@/app/cart/ClearCartButton';
 
 export default async function CartPage() {
   const cookieStore = await cookies();
@@ -46,14 +46,7 @@ export default async function CartPage() {
             <h1 className="mt-2 text-3xl font-bold">Your order</h1>
           </div>
 
-          <form action={clearCart}>
-            <button
-              type="submit"
-              className="rounded-lg border border-red-500 px-4 py-2 text-sm font-semibold text-red-500 transition hover:bg-red-500/10"
-            >
-              Clear cart
-            </button>
-          </form>
+          {cart.length > 0 ? <ClearCartButton /> : null}
         </div>
 
         {cart.length === 0 ? (

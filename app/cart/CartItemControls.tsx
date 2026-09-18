@@ -65,7 +65,8 @@ export default function CartItemControls({
           {isPending ? 'Updating...' : 'Remove'}
         </button>
       </div>
-      {error ? <p className="mt-2 text-sm text-red-600" role="alert">{error}</p> : null}
+      <p className="sr-only" role="status" aria-live="polite">{isPending ? 'Updating cart.' : ''}</p>
+      {error ? <p className="mt-2 text-sm text-red-600" role="alert" aria-live="assertive">{error}</p> : null}
     </div>
   );
 }
