@@ -165,6 +165,19 @@ export function verifyPaystackTransaction(reference: string) {
   );
 }
 
+export function requestPaystackRefund(input: { reference: string; amount: number }) {
+  return paystackRequest<{ status: boolean; message: string; data?: { id: number } }>(
+    '/refund',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        transaction: input.reference,
+        amount: toPaystackMinorUnits(input.amount),
+      }),
+    },
+  );
+}
+
 export function isValidPaystackSignature(payload: string, signature: string) {
   const expected = createHmac('sha512', process.env.PAYSTACK_SECRET_KEY || '')
     .update(payload)

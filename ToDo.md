@@ -50,7 +50,7 @@ Priority levels:
 - [x] Confirm Vercel has all required production variables, not only local `.env.local` values.
 - [x] Run `prisma migrate deploy` during deployment or as a controlled release step; never rely on local schema state.
 - [x] Add a production-safe database connection strategy and verify Prisma connection pooling under serverless concurrency.
-- [ ] Document Paystack webhook, callback, allowed domains, live/test keys, and deployment URLs in the release runbook.
+- [x] Document Paystack webhook, callback, allowed domains, live/test keys, and deployment URLs in [`docs/paystack-release-runbook.md`](docs/paystack-release-runbook.md).
 
 ## P1: Production Reliability
 
@@ -81,25 +81,25 @@ Priority levels:
 
 ### Admin operations
 
-- [ ] Add server-side pagination, filtering, search, and date/status filters to the admin order table. It currently loads only 12 orders.
-- [ ] Fix the active-order metric to query all relevant orders rather than calculating only from the latest 12 and excluding `PAID` by hardcoded logic.
-- [ ] Exclude cancelled/refunded orders from sales totals and define which statuses count as revenue.
-- [ ] Add order detail pages with item lines, payment reference, selected delivery address, customer contact, timeline, and audit history.
-- [ ] Add admin actions for refunds, cancellations, stock adjustments, customer lookup, and resend verification where appropriate.
-- [ ] Add confirmation dialogs and pending/error/success feedback for status updates.
-- [ ] Add admin audit logs for order status and inventory changes.
-- [ ] Add dashboard loading, empty, error, and stale-data states.
+- [x] Add server-side pagination, filtering, search, and date/status filters to the admin order table. It no longer relies on a fixed 12-row dataset.
+- [x] Fix the active-order metric to query all relevant orders instead of calculating only from the latest 12 and relying on hardcoded status exclusions.
+- [x] Exclude cancelled/refunded orders from sales totals and define the revenue-bearing status set clearly in the dashboard logic.
+- [x] Add order detail pages with item lines, payment reference, selected delivery address, customer contact, timeline, and audit history.
+- [x] Add admin actions for refunds, cancellations, stock adjustments, customer lookup, and resend verification where appropriate. See [`docs/admin-operations-hardening.md`](docs/admin-operations-hardening.md).
+- [x] Add confirmation dialogs and pending/error/success feedback for status updates.
+- [x] Add admin audit logs for order status and inventory changes.
+- [x] Add dashboard loading, empty, error, and stale-data states. The dashboard now shows its server refresh timestamp and advises refreshing before acting on a long-open tab.
 
 ## P2: Missing Customer Features
 
-- [ ] Add a customer account/profile page for name, phone, saved addresses, email status, and password changes.
-- [ ] Add address labels/default address selection instead of an unstructured string array. Consider an `Address` model with label, recipient name, phone, line fields, city, state, postal code, country, and `isDefault`.
-- [ ] Add the selected delivery address and order status timeline to customer order details.
-- [ ] Add order search/reference lookup only if it is authenticated and ownership-checked.
+- [x] Add a customer account/profile page for name, phone, saved addresses, email status, and password changes.
+- [x] Add address labels/default address selection instead of an unstructured string array. Consider an `Address` model with label, recipient name, phone, line fields, city, state, postal code, country, and `isDefault`.
+- [x] Add the selected delivery address and order status timeline to customer order details.
+- [x] Add order search/reference lookup only if it is authenticated and ownership-checked.
 - [ ] Add order cancellation/request-support flow with policy enforcement.
 - [ ] Add receipts/invoice download or print using typed data and the order record, not the mutable cart.
 - [ ] Add transactional emails for verification, order confirmation, shipment, delivery, cancellation, and payment failure.
-- [ ] Add resend verification UI and a clear pending-verification page.
+- [x] Add resend verification UI and a clear pending-verification page.
 - [ ] Add product search, sorting, price/availability filters, and category/manufacturer counts.
 - [ ] Add product image gallery, zoom, alt text, stock messaging, related products, and a clear unavailable state.
 - [ ] Add wishlist or saved products if appropriate for the target customer workflow.

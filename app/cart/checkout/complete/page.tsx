@@ -82,8 +82,8 @@ function PaymentResult({ title, message, reference }: { title: string; message: 
             Check again
           </Link>
         ) : null}
-        <Link href="/cart" className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white">
-          Try again
+        <Link href="/orders" className="rounded-lg bg-indigo-600 px-6 py-3 font-semibold text-white">
+          View Orders
         </Link>
         <Link href="/" className="rounded-lg border border-slate-400 px-6 py-3 font-semibold text-slate-900 dark:border-slate-500 dark:text-white">
           Return to store

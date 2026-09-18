@@ -81,12 +81,20 @@ export default async function Header() {
                 </Link>
               ) : null}
               {session.role === "customer" ? (
-                <Link
-                  href="/orders"
-                  className="rounded-lg border border-cyan-600 px-3 py-2 text-sm font-medium text-cyan-700 transition hover:bg-cyan-50 dark:text-cyan-300 dark:hover:bg-cyan-950/40"
-                >
-                  My orders
-                </Link>
+                <>
+                  <Link
+                    href="/account"
+                    className="rounded-lg border border-cyan-600 px-3 py-2 text-sm font-medium text-cyan-700 transition hover:bg-cyan-50 dark:text-cyan-300 dark:hover:bg-cyan-950/40"
+                  >
+                    My account
+                  </Link>
+                  <Link
+                    href="/orders"
+                    className="rounded-lg border border-cyan-600 px-3 py-2 text-sm font-medium text-cyan-700 transition hover:bg-cyan-50 dark:text-cyan-300 dark:hover:bg-cyan-950/40"
+                  >
+                    My orders
+                  </Link>
+                </>
               ) : null}
               <form action="/api/logout" method="POST">
                 <button

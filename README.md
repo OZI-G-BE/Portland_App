@@ -15,6 +15,10 @@ The database money contract, webhook-authoritative fulfillment design, recovery
 states, and guarded legacy amount repair procedure are documented in
 [`docs/payment-integrity.md`](docs/payment-integrity.md).
 
+The deployment configuration, Paystack webhook/callback URLs, test/live key
+handling, smoke tests, and incident recovery procedure are in
+[`docs/paystack-release-runbook.md`](docs/paystack-release-runbook.md).
+
 ## Account verification
 
 New accounts collect a phone number and home address, then receive a verification
