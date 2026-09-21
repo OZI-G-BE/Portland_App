@@ -86,8 +86,9 @@ export default async function OrdersPage({ searchParams }: { searchParams?: Prom
               <article key={order.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
                 <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                   <div>
-                    <Link href={`/orders/${order.id}`} className="text-xs font-semibold uppercase tracking-wide text-slate-500 hover:text-cyan-700 dark:text-slate-400 dark:hover:text-cyan-300">
-                      Order {order.reference.slice(-12)}
+                    <Link href={`/orders/${order.id}`} aria-label={`View details for order ${order.reference}`} className="inline-flex items-center gap-2 rounded-md border border-cyan-600 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-cyan-700 transition hover:bg-cyan-50 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 dark:border-cyan-400 dark:text-cyan-300 dark:hover:bg-cyan-950/40 dark:focus:ring-offset-zinc-900">
+                      <span>Order {order.reference.slice(-12)}</span>
+                      <span aria-hidden="true">View details →</span>
                     </Link>
                     <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Placed {formatDate(order.createdAt)}</p>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Deliver to {order.deliveryAddress}</p>

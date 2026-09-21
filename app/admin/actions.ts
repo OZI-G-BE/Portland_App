@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createOneTimeToken, requireAdmin } from "@/lib/auth";
-import { sendVerificationEmail } from "@/lib/email";
+import { sendTransactionalEmail, sendVerificationEmail } from "@/lib/email";
 import { requestPaystackRefund } from "@/lib/paystack";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
@@ -39,7 +39,9 @@ export async function updateOrderStatus(
   }
 
   try {
-    await prisma.$transaction(async (transaction) => {
+    const previousStatus = await prisma.$transaction(async (transaction) => {
+      const order = await transaction.order.findUnique({ where: { id: orderId }, select: { status: true } });
+      if (!order) throw new Error("Order not found.");
       await transaction.order.update({ where: { id: orderId }, data: { status } });
       await transaction.auditLog.create({
         data: {
@@ -50,7 +52,20 @@ export async function updateOrderStatus(
           metadata: { status },
         },
       });
+      return order.status;
     });
+
+    const order = await prisma.order.findUnique({ where: { id: orderId }, include: { customer: true } });
+    if (order && previousStatus !== status && (status === "SHIPPED" || status === "COMPLETED")) {
+      await sendTransactionalEmail(status === "SHIPPED" ? "shipment" : "delivery", {
+        reference: order.reference,
+        customerName: order.customer.name,
+        email: order.customer.email,
+        amount: order.amount,
+        currency: order.currency,
+        status: order.status,
+      });
+    }
 
     revalidatePath("/admin");
     revalidatePath("/orders");
@@ -160,6 +175,17 @@ export async function cancelOrder(
         data: { actorEmail: session.email, action: "ORDER_CANCELLED", entityType: "Order", entityId: String(orderId), metadata: { restoredItems: order.items.length } },
       });
     });
+    const cancelledOrder = await prisma.order.findUnique({ where: { id: orderId }, include: { customer: true } });
+    if (cancelledOrder) {
+      await sendTransactionalEmail("cancellation", {
+        reference: cancelledOrder.reference,
+        customerName: cancelledOrder.customer.name,
+        email: cancelledOrder.customer.email,
+        amount: cancelledOrder.amount,
+        currency: cancelledOrder.currency,
+        status: cancelledOrder.status,
+      });
+    }
     revalidatePath("/admin");
     revalidatePath(`/admin/orders/${orderId}`);
     return { success: true, message: `Order ${orderId} was cancelled and its stock was restored.` };

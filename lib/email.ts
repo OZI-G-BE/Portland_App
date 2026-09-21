@@ -1,5 +1,14 @@
 import nodemailer from "nodemailer";
 
+export type OrderEmailData = {
+  reference: string;
+  customerName: string;
+  email: string;
+  amount: number;
+  currency: string;
+  status: string;
+};
+
 function getTransporter() {
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT || "587");
@@ -54,4 +63,48 @@ export async function sendPasswordResetEmail(
     text: `Hi ${name}, reset your Portland password here: ${resetUrl.toString()}`,
     html: `<p>Hi ${name},</p><p>Reset your Portland password by clicking the link below:</p><p><a href="${resetUrl.toString()}">Reset password</a></p><p>This link expires in one hour.</p>`,
   });
+}
+
+export async function sendOrderEmail(
+  event: "confirmation" | "shipment" | "delivery" | "cancellation" | "payment-failure",
+  order: OrderEmailData,
+) {
+  const subjects = {
+    confirmation: `Order ${order.reference} confirmed`,
+    shipment: `Order ${order.reference} has shipped`,
+    delivery: `Order ${order.reference} delivered`,
+    cancellation: `Order ${order.reference} cancelled`,
+    "payment-failure": `Payment failed for order ${order.reference}`,
+  } as const;
+  const messages = {
+    confirmation: "Your payment was confirmed and your order is being prepared.",
+    shipment: "Your order has shipped and is on its way.",
+    delivery: "Your order has been marked as completed.",
+    cancellation: "Your order has been cancelled.",
+    "payment-failure": "Your payment was not completed. You can try checkout again when ready.",
+  } as const;
+  const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
+  const amount = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: order.currency,
+  }).format(order.amount);
+
+  await getTransporter().sendMail({
+    from,
+    to: order.email,
+    subject: subjects[event],
+    text: `Hi ${order.customerName},\n\n${messages[event]}\n\nReference: ${order.reference}\nTotal: ${amount}\nStatus: ${order.status}`,
+    html: `<p>Hi ${order.customerName},</p><p>${messages[event]}</p><p><strong>Reference:</strong> ${order.reference}<br><strong>Total:</strong> ${amount}<br><strong>Status:</strong> ${order.status}</p>`,
+  });
+}
+
+export async function sendTransactionalEmail(
+  event: "confirmation" | "shipment" | "delivery" | "cancellation" | "payment-failure",
+  order: OrderEmailData,
+) {
+  try {
+    await sendOrderEmail(event, order);
+  } catch (error) {
+    console.error(`Transactional ${event} email failed:`, error);
+  }
 }

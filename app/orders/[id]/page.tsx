@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { OrderActions } from '@/app/orders/OrderActions';
 
 const statusLabels: Record<string, string> = {
   PAID: 'Payment confirmed',
@@ -136,6 +137,8 @@ export default async function CustomerOrderDetailPage({ params }: { params: Prom
           ))}
         </ol>
       </section>
+
+      <OrderActions orderId={order.id} status={order.status} />
     </main>
   );
 }

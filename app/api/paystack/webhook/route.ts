@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { recordConfirmedOrder } from '@/lib/orders';
 import { prisma } from '@/lib/prisma';
+import { sendTransactionalEmail } from '@/lib/email';
 import {
   isValidPaystackSignature,
   type PaystackWebhookEvent,
@@ -44,10 +45,21 @@ export async function POST(request: Request) {
   if (event.event === 'charge.failed') {
     // Surface definitive failures on the intent instead of leaving it PENDING
     // forever when the customer never returns to the completion page.
-    await prisma.checkoutIntent.updateMany({
+    const changed = await prisma.checkoutIntent.updateMany({
       where: { reference: event.data.reference, status: 'PENDING' },
       data: { status: 'FAILED' },
     });
+    const intent = await prisma.checkoutIntent.findUnique({ where: { reference: event.data.reference } });
+    if (intent && changed.count === 1) {
+      await sendTransactionalEmail('payment-failure', {
+        reference: intent.reference,
+        customerName: intent.email,
+        email: intent.email,
+        amount: intent.amount,
+        currency: intent.currency,
+        status: 'FAILED',
+      });
+    }
     return NextResponse.json({ received: true });
   }
 

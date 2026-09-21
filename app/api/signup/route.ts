@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, getRequestAddress } from "@/lib/rate-limit";
 import { sameOriginOrError } from "@/lib/security";
 import { validatePassword } from "@/lib/validation";
+import { sendVerificationEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
   try {
@@ -53,6 +54,10 @@ export async function POST(request: Request) {
         emailVerificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         role: "customer",
       },
+    });
+
+    await sendVerificationEmail(email, name, verificationToken, request.url).catch((error) => {
+      console.error("Verification email failed after signup:", error);
     });
 
     const response = NextResponse.json(

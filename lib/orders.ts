@@ -1,6 +1,7 @@
 import { parseCart } from '@/lib/paystack';
 import { fromPaystackMinorUnits, toPaystackMinorUnits } from '@/lib/money';
 import { prisma } from '@/lib/prisma';
+import { sendTransactionalEmail } from '@/lib/email';
 
 type PaymentDetails = {
   reference: string;
@@ -13,13 +14,13 @@ export async function recordConfirmedOrder(
 ) {
   // Order creation, customer update, and stock deduction must succeed or fail
   // together. The reference check also makes callback/webhook retries safe.
-  return prisma.$transaction(async (transaction) => {
+  const result = await prisma.$transaction(async (transaction) => {
     const existingOrder = await transaction.order.findUnique({
       where: { reference: payment.reference },
     });
 
     if (existingOrder) {
-      return existingOrder;
+      return { order: existingOrder, intent: null, customer: null };
     }
 
     const intent = await transaction.checkoutIntent.findUnique({
@@ -142,7 +143,7 @@ export async function recordConfirmedOrder(
       data: { status: 'FULFILLED' },
     });
 
-    return order;
+    return { order, intent, customer };
   }, {
     maxWait: 10_000,
     timeout: 30_000,
@@ -154,11 +155,24 @@ export async function recordConfirmedOrder(
         where: { reference: payment.reference },
       });
       if (existingOrder) {
-        return existingOrder;
+        return { order: existingOrder, intent: null, customer: null };
       }
     }
     throw error;
   });
+
+  if (result.intent) {
+    await sendTransactionalEmail('confirmation', {
+      reference: result.order.reference,
+      customerName: result.customer.name,
+      email: result.intent.email,
+      amount: result.order.amount,
+      currency: result.order.currency,
+      status: result.order.status,
+    });
+  }
+
+  return result.order;
 }
 
 function isUniqueReferenceError(error: unknown): error is { code: string } {

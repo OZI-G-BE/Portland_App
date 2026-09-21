@@ -96,9 +96,9 @@ Priority levels:
 - [x] Add address labels/default address selection instead of an unstructured string array. Consider an `Address` model with label, recipient name, phone, line fields, city, state, postal code, country, and `isDefault`.
 - [x] Add the selected delivery address and order status timeline to customer order details.
 - [x] Add order search/reference lookup only if it is authenticated and ownership-checked.
-- [ ] Add order cancellation/request-support flow with policy enforcement.
-- [ ] Add receipts/invoice download or print using typed data and the order record, not the mutable cart.
-- [ ] Add transactional emails for verification, order confirmation, shipment, delivery, cancellation, and payment failure.
+- [x] Add order cancellation/request-support flow with policy enforcement. Customer cancellation is limited to pre-dispatch orders; later issues create an ownership-checked support audit request. See [`docs/customer-order-support-invoices-email.md`](docs/customer-order-support-invoices-email.md).
+- [x] Add receipts/invoice download or print using typed data and the order record, not the mutable cart. Authenticated customers can print an order-owned invoice from the order detail page.
+- [x] Add transactional emails for verification, order confirmation, shipment, delivery, cancellation, and payment failure. See [`docs/customer-order-support-invoices-email.md`](docs/customer-order-support-invoices-email.md).
 - [x] Add resend verification UI and a clear pending-verification page.
 - [ ] Add product search, sorting, price/availability filters, and category/manufacturer counts.
 - [ ] Add product image gallery, zoom, alt text, stock messaging, related products, and a clear unavailable state.
@@ -114,11 +114,11 @@ Priority levels:
 - [x] Add keyboard support and accessible labels/focus states to dropdowns, pagination, cart controls, status selectors, and payment/address forms.
 - [x] Add `aria-live` status regions for add-to-cart, payment, login, signup, verification, and admin mutations.
 - [x] Add route-level `loading.tsx`, `error.tsx`, and not-found states for product, cart, orders, admin, and payment flows.
-- [ ] Standardize typography, spacing, border radii, color tokens, and button variants across pages. Current pages mix slate, gray, indigo, cyan, and hardcoded one-off styles.
+- [x] Standardize typography, spacing, border radii, color tokens, and button variants across pages. Current pages mix slate, gray, indigo, cyan, and hardcoded one-off styles.
 - [x] Replace the global Arial body font with the configured Geist variable or deliberately selected brand typography.
 - [x] Use `next/image` in cart and checkout with explicit dimensions and external-image support.
 - [ ] Add responsive testing at mobile, tablet, desktop, and wide desktop sizes, including long product names, long addresses, empty states, and error messages.
-- [ ] Improve contrast and avoid text colors that become low-contrast across dark/light surfaces.
+- [x] Improve contrast and avoid text colors that become low-contrast across dark/light surfaces.
 - [ ] Add a real cart count and meaningful empty-cart navigation in the floating cart control.
 - [x] Add user-facing confirmation before clearing a cart.
 
