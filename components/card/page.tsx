@@ -5,10 +5,11 @@ type CardProps = {
   filterValue: string;
   title: string;
   mark: string;
+  count: number;
   accent: string;
 };
 
-export default function Card({ filterType, filterValue, title, mark, accent }: CardProps) {
+export default function Card({ filterType, filterValue, title, mark, count, accent }: CardProps) {
   return (
     <Link href={`/products/${filterType}?name=${encodeURIComponent(filterValue)}`} className="group block no-underline">
       <article className="h-full overflow-hidden rounded-2xl bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl dark:bg-zinc-800">
@@ -21,7 +22,7 @@ export default function Card({ filterType, filterValue, title, mark, accent }: C
         <div className="px-6 py-5">
           <h2 className="mb-2 text-2xl font-bold text-gray-900 dark:text-gray-100">{title}</h2>
           <p className="text-base text-gray-700 dark:text-gray-300">
-            Browse our selection of {title.toLowerCase()} for your home or business.
+            {count} {count === 1 ? 'product' : 'products'} available
           </p>
         </div>
       </article>

@@ -100,10 +100,10 @@ Priority levels:
 - [x] Add receipts/invoice download or print using typed data and the order record, not the mutable cart. Authenticated customers can print an order-owned invoice from the order detail page.
 - [x] Add transactional emails for verification, order confirmation, shipment, delivery, cancellation, and payment failure. See [`docs/customer-order-support-invoices-email.md`](docs/customer-order-support-invoices-email.md).
 - [x] Add resend verification UI and a clear pending-verification page.
-- [ ] Add product search, sorting, price/availability filters, and category/manufacturer counts.
-- [ ] Add product image gallery, zoom, alt text, stock messaging, related products, and a clear unavailable state.
-- [ ] Add wishlist or saved products if appropriate for the target customer workflow.
-- [ ] Add a real About and Contact page; replace placeholder `href="#"` links.
+- [x] Add product search, sorting, price/availability filters, and category/manufacturer counts. See [`docs/catalog-discovery-and-product-detail.md`](docs/catalog-discovery-and-product-detail.md).
+- [x] Add product image gallery, zoom, alt text, stock messaging, related products, and a clear unavailable state. Products currently store one image URL; the gallery supports that image and can expand when the schema stores multiple images. See [`docs/catalog-discovery-and-product-detail.md`](docs/catalog-discovery-and-product-detail.md).
+- [x] Add wishlist or saved products if appropriate for the target customer workflow. See [`docs/wishlist-and-company-pages.md`](docs/wishlist-and-company-pages.md).
+- [x] Add a real About and Contact page; replace placeholder `href="#"` links. See [`docs/wishlist-and-company-pages.md`](docs/wishlist-and-company-pages.md).
 - [ ] Add FAQ, installation, warranty, privacy, and terms pages or remove those footer links until available.
 
 ## P2: UX and Accessibility
@@ -127,17 +127,17 @@ Priority levels:
 - [x] Fix lint errors in `components/BackBtn/page.tsx` and `components/printInvoice/page.tsx`.
 - [x] Replace `any` in `components/printInvoice/page.tsx` with the shared `CartItem` type.
 - [x] Remove unused imports, state, props, and variables reported by ESLint.
-- [ ] Remove production `console.log` calls from product and component files; use structured server logging for operational errors.
-- [ ] Remove or isolate `app/products/testPage/page.tsx` before production.
+- [x] Remove production `console.log` calls from product and component files; use structured server logging for operational errors.
+- [x] Remove or isolate `app/products/testPage/page.tsx` before production.
 - [ ] Remove unused duplicate `PaymentButton`/legacy checkout code after consolidating routes.
 - [ ] Extract shared money, date, status, validation, and UI primitives instead of repeating inline implementations.
-- [ ] Add typed request schemas with Zod or an equivalent validator for all API inputs.
-- [ ] Add centralized error handling and safe user-facing error messages. Avoid returning raw provider/database errors in production.
-- [ ] Add database indexes for order status/date, customer email, order customer ID, product stock, and payment reference access patterns.
-- [ ] Avoid loading manufacturers/categories on every header render if a cache/tag strategy is appropriate.
-- [ ] Add request timeouts and retry policy around Paystack and SMTP calls.
-- [ ] Add observability: structured logs, request IDs, payment references, webhook delivery logs, and alerting for failed order finalization.
-- [ ] Add dependency update and vulnerability review. Current npm audit reported high/critical vulnerabilities during package installation.
+- [x] Add typed request schemas with Zod or an equivalent validator for all API inputs.
+- [x] Add centralized error handling and safe user-facing error messages. Avoid returning raw provider/database errors in production.
+- [x] Add database indexes for order status/date, customer email, order customer ID, product stock, and payment reference access patterns.
+- [x] Avoid loading manufacturers/categories on every header render if a cache/tag strategy is appropriate.
+- [x] Add request timeouts and retry policy around Paystack and SMTP calls.
+- [x] Add observability: structured logs, request IDs, payment references, webhook delivery logs, and alerting for failed order finalization.
+- [x] Add dependency update and vulnerability review. Current npm audit reported high/critical vulnerabilities during package installation.
 
 ## Test Plan Before Launch
 

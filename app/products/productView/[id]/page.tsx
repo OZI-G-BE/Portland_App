@@ -1,8 +1,10 @@
 
 
 import { fetchProductById } from '@/components/functions/fetchTable';
-import Image from 'next/image';
+import { fetchRelatedProducts } from '@/components/functions/fetchTable';
+import ItemCard from '@/components/ItemCard/page';
 import ProductView_CS from '../clientSide';
+import ProductGallery from '../ProductGallery';
 import BackButton from '@/components/BackBtn/page';
 import { notFound } from 'next/navigation';
 
@@ -25,57 +27,37 @@ export default async function ProductPage({params}: ItemProps) {
   if (!mainItem) {
     notFound();
   }
+  const { items: relatedProducts } = await fetchRelatedProducts(mainItem.categoryId, mainItem.id);
 
-  return(<>
-  <BackButton fallbackUrl='../'/>
-  <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 font-sans text-slate-900 dark:text-slate-100">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-10">
-  {/* Left Column: Main Product Image */}
-        <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-slate-500 border border-slate-200">
-          
-          <Image
-            src={mainItem.Image_URL || '/placeholder.png'}
-            alt={mainItem.item_description || 'Product Image'}
-            fill
-            priority
-            className="object-cover object-center transition-opacity duration-300"
-            sizes="(max-width: 1024px) 100vw, 50vw"
+  return (
+    <>
+      <BackButton fallbackUrl="../" />
+      <main className="mx-auto max-w-7xl px-4 py-10 text-slate-900 dark:text-slate-100 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-2">
+          <ProductGallery
+            src={mainItem.Image_URL}
+            alt={`${mainItem.item_description || mainItem.code} product image`}
           />
+          <ProductView_CS mainItem={mainItem} productModel="Product" />
         </div>
 
-        {/* Right Column: Thumbnails, Product Details, and Buying Options */}
-        <div className="flex flex-col gap-8">
-          {/* Thumbnails */}
-          <div className="grid grid-cols-5 gap-4">
-            {[mainItem.Image_URL || '/placeholder.png'].map((img, index) => (
-              <button
-                key={index}
-                // onClick={() => mainItem.Image_URL = img}
-                className={`relative aspect-square overflow-hidden rounded-lg bg-slate-100 border-2 transition-all ${
-                  mainItem.Image_URL === img ? 'border-indigo-600 scale-[1.02]' : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-              >
-                <Image
-                  src={img}
-                  alt={`${mainItem.item_description || mainItem.code} detail view ${index + 1}`}
-                  fill
-                  className="object-cover object-center"
-                />
-              </button>
-            ))}
-          </div>
-
-          <ProductView_CS
-            mainItem={mainItem}
-            productModel="Product"
-          />
-        </div>
-
-
-        
-      </div>
-  </main>
-
-  </>
-  )
+        {relatedProducts.length > 0 ? (
+          <section aria-labelledby="related-products-heading" className="mt-16 border-t border-slate-200 pt-8 dark:border-zinc-700">
+            <div className="mb-5 flex items-end justify-between gap-4">
+              <div>
+                <p className="mb-1 text-xs font-bold uppercase tracking-widest text-cyan-800 dark:text-cyan-300">More from this category</p>
+                <h2 id="related-products-heading" className="text-2xl font-bold">Related products</h2>
+              </div>
+              <span className="text-sm text-slate-600 dark:text-zinc-300">{relatedProducts.length} items</span>
+            </div>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {relatedProducts.map((item) => (
+                <ItemCard key={item.id} id={item.id} collection={item.collection} price={item.price} code={item.code} manufacturer={item.manufacturer.name} item_description={item.item_description} current_stock={item.current_stock} new_stock={item.new_stock} total={item.total} Image_URL={item.Image_URL} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+      </main>
+    </>
+  );
 }

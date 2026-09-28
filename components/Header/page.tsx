@@ -1,14 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { getHeaderNavigation } from "@/lib/catalog";
 
 export default async function Header() {
-  const [session, manufacturers, categories] = await Promise.all([
+  const [session, nav] = await Promise.all([
     getSession(),
-    prisma.manufacturer.findMany({ orderBy: { name: "asc" } }),
-    prisma.category.findMany({ orderBy: { name: "asc" } }),
+    getHeaderNavigation(),
   ]);
+  const { manufacturers, categories } = nav;
 
   return (
     <header className="sticky top-0 z-50 border-b border-gray-200 bg-white/90 backdrop-blur-sm dark:border-zinc-700 dark:bg-zinc-900/90">

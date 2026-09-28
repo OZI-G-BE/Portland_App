@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { createOneTimeToken, hashPassword } from "@/lib/auth";
+import { sendVerificationEmail } from "@/lib/email";
+import { logger } from "@/lib/logger";
 import { prisma } from "@/lib/prisma";
 import { consumeRateLimit, getRequestAddress } from "@/lib/rate-limit";
 import { sameOriginOrError } from "@/lib/security";
-import { validatePassword } from "@/lib/validation";
-import { sendVerificationEmail } from "@/lib/email";
+import { safeErrorMessage, validateSignupInput } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
@@ -12,27 +13,26 @@ export async function POST(request: Request) {
     if (originError) return originError;
     const rate = await consumeRateLimit(`signup:ip:${getRequestAddress(request)}`, 11, 60 * 60 * 1000);
     if (!rate.allowed) return NextResponse.json({ message: "Too many signup attempts. Try again later." }, { status: 429 });
-    const body = await request.json();
-    const name = String(body.name || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
-    const password = String(body.password || "");
-    const passwordConfirmation = String(body.passwordConfirmation || "");
-    const phone = String(body.phone || "").trim();
 
-    if (!name || !email || !password || !phone) {
-      return NextResponse.json(
-        { message: "Name, email, password, and phone are required." },
-        { status: 400 },
-      );
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ message: "A valid request body is required." }, { status: 400 });
     }
 
-    const passwordError = validatePassword(password);
-    if (passwordError) return NextResponse.json({ message: passwordError }, { status: 400 });
-    if (password !== passwordConfirmation) {
-      return NextResponse.json({ message: "Passwords do not match." }, { status: 400 });
+    let parsed;
+    try {
+      parsed = validateSignupInput(body);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Invalid request data.';
+      return NextResponse.json({ message: message.replace('Validation error: ', '') }, { status: 400 });
     }
 
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const { name, email, password, passwordConfirmation, phone } = parsed;
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existingUser = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 
     if (existingUser) {
       return NextResponse.json(
@@ -41,23 +41,21 @@ export async function POST(request: Request) {
       );
     }
 
-    // Store only a random, expiring capability. The account cannot log in
-    // until this token is redeemed by the email verification route.
     const { token: verificationToken, tokenHash: verificationTokenHash } = createOneTimeToken();
     await prisma.user.create({
       data: {
-        name,
-        email,
+        name: name.trim(),
+        email: normalizedEmail,
         passwordHash: await hashPassword(password),
-        phone,
+        phone: phone.trim(),
         emailVerificationToken: verificationTokenHash,
         emailVerificationExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
         role: "customer",
       },
     });
 
-    await sendVerificationEmail(email, name, verificationToken, request.url).catch((error) => {
-      console.error("Verification email failed after signup:", error);
+    await sendVerificationEmail(normalizedEmail, name.trim(), verificationToken, request.url).catch((error) => {
+      logger.error('Verification email failed after signup', { error: safeErrorMessage(error), email: normalizedEmail });
     });
 
     const response = NextResponse.json(
@@ -70,7 +68,7 @@ export async function POST(request: Request) {
 
     return response;
   } catch (error) {
-    console.error("Signup failed:", error);
+    logger.error('Signup failed', { error: safeErrorMessage(error) });
     return NextResponse.json(
       { message: "Unable to create account." },
       { status: 500 },

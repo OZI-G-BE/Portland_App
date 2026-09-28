@@ -1,6 +1,7 @@
 import type { CartItem } from '@/app/actions/cart';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { toPaystackMinorUnits } from '@/lib/money';
+import { withRetry } from '@/lib/retry';
 
 const PAYSTACK_API_URL = 'https://api.paystack.co';
 
@@ -114,28 +115,44 @@ function getSecretKey() {
 }
 
 async function paystackRequest<T>(path: string, init: RequestInit): Promise<T> {
-  // Keep the secret key server-side and disable caching for payment responses.
-  const response = await fetch(`${PAYSTACK_API_URL}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${getSecretKey()}`,
-      'Content-Type': 'application/json',
-      ...init.headers,
+  return withRetry(async () => {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15_000);
+
+    try {
+      const response = await fetch(`${PAYSTACK_API_URL}${path}`, {
+        ...init,
+        signal: controller.signal,
+        headers: {
+          Authorization: `Bearer ${getSecretKey()}`,
+          'Content-Type': 'application/json',
+          ...init.headers,
+        },
+        cache: 'no-store',
+      });
+
+      const body = (await response.json()) as T & { message?: string };
+
+      if (!response.ok) {
+        throw new Error(
+          `Paystack request failed with status ${response.status}: ${
+            body.message ?? 'Unknown Paystack error'
+          }`,
+        );
+      }
+
+      return body;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }, {
+    retries: 2,
+    baseDelayMs: 250,
+    shouldRetry: (error) => {
+      const message = error instanceof Error ? error.message : String(error);
+      return message.includes('abort') || message.includes('timeout') || message.includes('ECONNRESET') || message.includes('429');
     },
-    cache: 'no-store',
   });
-
-  const body = (await response.json()) as T & { message?: string };
-
-  if (!response.ok) {
-    throw new Error(
-      `Paystack request failed with status ${response.status}: ${
-        body.message ?? 'Unknown Paystack error'
-      }`,
-    );
-  }
-
-  return body;
 }
 
 export function initializePaystackTransaction(input: {

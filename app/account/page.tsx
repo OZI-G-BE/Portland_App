@@ -15,6 +15,14 @@ export default async function AccountPage() {
       email: true,
       emailVerifiedAt: true,
       address: true,
+      wishlistItems: {
+        orderBy: { createdAt: 'desc' },
+        select: {
+          product: {
+            select: { id: true, code: true, item_description: true, price: true, Image_URL: true, current_stock: true },
+          },
+        },
+      },
     },
   });
 
@@ -34,6 +42,7 @@ export default async function AccountPage() {
         isDefault: entry.isDefault,
         value: entry.value,
       }))}
+      savedProducts={user.wishlistItems.map((item) => item.product)}
     />
   );
 }

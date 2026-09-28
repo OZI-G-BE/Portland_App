@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { addToCart } from '@/app/actions/cart';
 // 1. Type Definitions
 interface MainItem {
@@ -25,16 +25,28 @@ productModel: string;
     
   const productName = mainItem.item_description || mainItem.code;
   const productPrice = mainItem.price ?? 0;
-  const [selectedImage] = useState<string>(
-    mainItem.Image_URL || '/placeholder.png',
-  );
+  const stockCount = mainItem.current_stock ?? 0;
+  const hasProductImage = Boolean(mainItem.Image_URL?.trim() && mainItem.Image_URL.trim() !== 'undefined');
+  const [selectedImage] = useState<string>(hasProductImage ? mainItem.Image_URL!.trim() : '/no-image.svg');
   const [quantity, setQuantity] = useState<number>(1);
   const [isAdding, setIsAdding] = useState<boolean>(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/wishlist')
+      .then(async (response) => {
+        if (!response.ok) return;
+        const result = (await response.json()) as { productIds?: number[] };
+        setIsSaved(result.productIds?.includes(mainItem.id) ?? false);
+      })
+      .catch(() => undefined);
+  }, [mainItem.id]);
 
   
   // 4. Quantity Handlers
-  const incrementQuantity = () => setQuantity((prev) => prev + 1);
+  const incrementQuantity = () => setQuantity((prev) => Math.min(prev + 1, stockCount));
   const decrementQuantity = () => setQuantity((prev) => (prev > 1 ? prev - 1 : 1));
 
   // 5. Add to Cart Handler
@@ -64,6 +76,26 @@ productModel: string;
     }
   };
 
+  const handleWishlistToggle = async () => {
+    setIsSaving(true);
+    setStatusMessage(null);
+    try {
+      const response = await fetch('/api/wishlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId: mainItem.id }),
+      });
+      const result = (await response.json()) as { saved?: boolean; error?: string };
+      if (!response.ok) throw new Error(result.error || 'Sign in to save products.');
+      setIsSaved(result.saved ?? false);
+      setStatusMessage({ text: result.saved ? 'Product saved.' : 'Product removed from saved products.', tone: 'success' });
+    } catch (error) {
+      setStatusMessage({ text: error instanceof Error ? error.message : 'Unable to update saved products.', tone: 'error' });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
 
 // set up enums here as well
 
@@ -81,6 +113,9 @@ productModel: string;
             </p>
             <p className="mt-6 text-base leading-relaxed text-slate-700 dark:text-slate-100">
               {mainItem.item_description || productName}
+            </p>
+            <p className={`mt-4 text-sm font-semibold ${stockCount > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
+              {stockCount > 0 ? `${stockCount} available to order` : 'Currently unavailable: out of stock'}
             </p>
 
             {/* Color Picker
@@ -123,7 +158,7 @@ productModel: string;
               <button
                 type="button"
                 onClick={incrementQuantity}
-                disabled={quantity >= (mainItem.current_stock ?? 0)}
+                disabled={quantity >= stockCount || stockCount === 0}
                 className="w-10 h-10 flex items-center justify-center text-slate-500 hover:text-slate-800 text-xl font-medium transition-colors"
               >
                 &#43;
@@ -131,18 +166,29 @@ productModel: string;
             </div>
 
             {/* Add to Cart Button */}
+            <div className="flex flex-1 gap-3">
             <button
               type="button"
               onClick={handleAddToCart}
-              disabled={isAdding}
+              disabled={isAdding || stockCount === 0}
               className="flex-1 h-12 flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400 text-white font-semibold rounded-lg shadow-sm hover:shadow-md transition-all active:scale-[0.99]"
             >
               {isAdding ? (
                 <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
-                'Add to Cart'
+                stockCount === 0 ? 'Out of stock' : 'Add to Cart'
               )}
             </button>
+            <button
+              type="button"
+              onClick={handleWishlistToggle}
+              disabled={isSaving}
+              aria-pressed={isSaved}
+              className="h-12 rounded-lg border border-slate-300 px-4 font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-600 dark:text-slate-100 dark:hover:bg-zinc-800"
+            >
+              {isSaved ? 'Saved' : 'Save'}
+            </button>
+            </div>
           </div>
 
           <p

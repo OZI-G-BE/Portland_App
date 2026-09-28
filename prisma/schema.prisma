@@ -33,6 +33,7 @@ model User {
   customer                   Customer?
   checkoutIntents            CheckoutIntent[]
   passwordResetTokens        PasswordResetToken[]
+  wishlistItems              WishlistItem[]
 }
 
 model Product {
@@ -53,11 +54,25 @@ model Product {
   categoryId       Int
   category         category     @relation(fields: [categoryId], references: [id])
   inventoryAdjustments InventoryAdjustment[]
+  wishlistItems    WishlistItem[]
 
   // Optional: Speeds up database queries when filtering by brand or category
   @@index([manufacturerId])
   @@index([categoryId])
   @@index([current_stock])
+  @@index([code])
+}
+
+model WishlistItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
 }
 
 model category {
@@ -114,6 +129,8 @@ model Customer {
   Sold_Items Sold_Items[]
   userId     Int?       @unique
   user       User?      @relation(fields: [userId], references: [id])
+
+  @@index([email])
 }
 
 model Order {
@@ -130,6 +147,9 @@ model Order {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   items           OrderItem[]
+
+  @@index([status, createdAt])
+  @@index([customerId, createdAt])
 }
 
 model OrderItem {
@@ -163,6 +183,8 @@ model CheckoutIntent {
   updatedAt   DateTime @updatedAt
 
   @@index([userEmail, status])
+  @@index([reference, status])
+  @@index([userId, status, createdAt])
 }
 
 model PasswordResetToken {

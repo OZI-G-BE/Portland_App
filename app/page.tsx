@@ -11,8 +11,8 @@ const accents = [
 
 export default async function Home() {
   const [manufacturers, categories] = await Promise.all([
-    prisma.manufacturer.findMany({ orderBy: { name: "asc" } }),
-    prisma.category.findMany({ orderBy: { name: "asc" } }),
+    prisma.manufacturer.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { products: true } } } }),
+    prisma.category.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { products: true } } } }),
   ]);
 
   const filters = [
@@ -21,12 +21,14 @@ export default async function Home() {
       filterType: "manufacturer" as const,
       filterValue: manufacturer.name,
       mark: manufacturer.name.slice(0, 2).toUpperCase(),
+      count: manufacturer._count.products,
     })),
     ...categories.map((category) => ({
       title: category.name.replace(/_/g, " "),
       filterType: "category" as const,
       filterValue: category.name,
       mark: category.name.slice(0, 2).toUpperCase(),
+      count: category._count.products,
     })),
   ];
 
@@ -50,6 +52,7 @@ export default async function Home() {
               filterType={item.filterType}
               filterValue={item.filterValue}
               mark={item.mark}
+              count={item.count}
               accent={accents[index % accents.length]}
             />
           ))}

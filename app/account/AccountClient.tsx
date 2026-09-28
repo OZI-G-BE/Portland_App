@@ -16,6 +16,7 @@ type AccountClientProps = {
   email: string;
   emailVerifiedAt: string | null;
   addressEntries: AddressEntry[];
+  savedProducts: Array<{ id: number; code: string; item_description: string | null; price: number | null; Image_URL: string | null; current_stock: number | null }>;
 };
 
 export function AccountClient({
@@ -24,6 +25,7 @@ export function AccountClient({
   email,
   emailVerifiedAt,
   addressEntries,
+  savedProducts: initialSavedProducts,
 }: AccountClientProps) {
   const [name, setName] = useState(defaultName);
   const [phone, setPhone] = useState(defaultPhone ?? '');
@@ -42,6 +44,7 @@ export function AccountClient({
   const [addressMessage, setAddressMessage] = useState('');
   const [addressError, setAddressError] = useState('');
   const [addressLoading, setAddressLoading] = useState(false);
+  const [savedProducts, setSavedProducts] = useState(initialSavedProducts);
 
   const defaultAddress = useMemo(
     () => addresses.find((entry) => entry.isDefault) ?? addresses[0] ?? null,
@@ -185,6 +188,15 @@ export function AccountClient({
     setAddressMessage('Default address updated.');
   }
 
+  async function handleRemoveSavedProduct(productId: number) {
+    const response = await fetch('/api/wishlist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ productId }),
+    });
+    if (response.ok) setSavedProducts((current) => current.filter((product) => product.id !== productId));
+  }
+
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 text-slate-900 dark:text-slate-100">
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
@@ -194,6 +206,29 @@ export function AccountClient({
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.1fr_1.4fr]">
+        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-xl font-bold">Saved products</h2>
+            <span className="text-sm text-slate-500 dark:text-slate-400">{savedProducts.length} saved</span>
+          </div>
+          <div className="mt-5 space-y-3">
+            {savedProducts.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-zinc-700 dark:text-slate-400">You have not saved any products yet.</p>
+            ) : savedProducts.map((product) => (
+              <div key={product.id} className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 p-4 dark:border-zinc-700">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{product.item_description || product.code}</p>
+                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{product.price === null ? 'Price unavailable' : `₦${product.price.toFixed(2)}`}</p>
+                </div>
+                <div className="flex shrink-0 gap-3">
+                  <Link href={`/products/productView/${product.id}`} className="font-semibold text-cyan-700 underline underline-offset-4 dark:text-cyan-300">View</Link>
+                  <button type="button" onClick={() => handleRemoveSavedProduct(product.id)} className="font-semibold text-rose-700 underline underline-offset-4 dark:text-rose-300">Remove</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
           <h2 className="text-xl font-bold">Contact details</h2>
           <form onSubmit={handleProfileSave} className="mt-5 space-y-4">

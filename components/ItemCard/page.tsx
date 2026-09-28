@@ -14,39 +14,40 @@ type  ItemCardProps = {
 
 }
 
-export default async function ItemCard({ id , collection,  price,  code,   manufacturer, item_description, Image_URL }: ItemCardProps) {
+export default function ItemCard({ id , collection,  price,  code,   manufacturer, item_description, current_stock, Image_URL }: ItemCardProps) {
 
- const isValidUrl = Image_URL && Image_URL !== "undefined" && Image_URL.trim() !== "";
-  const displayImage = isValidUrl ? Image_URL.trim() : "https://www.jaquar.com/images/thumbs/0057117_single-lever-basin-mixer-gold-bright-pvd_960.jpeg"; 
+  const isValidUrl = Boolean(Image_URL && Image_URL.trim() !== '' && Image_URL.trim() !== 'undefined');
+  const productName = item_description || code || 'Product';
 
     return (
 <article className="dark:bg-zinc-700 bg-white border border-gray-200 rounded-3xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow" key={id}>
            
-           {/* replace with image */}
-            <div className="h-42 bg-linear-to-br from-blue-100 to-blue-200 flex items-center justify-center" aria-label={`${item_description} preview`}>
-             <Image
-             src={`${displayImage}`} alt="product" width={100} height={100} />
+            <div className="relative flex h-48 items-center justify-center bg-slate-100 dark:bg-zinc-800" aria-label={`${productName} preview`}>
+              {isValidUrl ? (
+                <Image src={Image_URL!.trim()} alt={productName} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-contain p-4" />
+              ) : (
+                <Image src="/no-image.svg" alt={`No image available for ${productName}`} width={160} height={120} />
+              )}
             </div>
-           {/* replace with image */}
 
 
             <div className="p-4">
               <p className="m-0 mb-2 dark:text-zinc-100  text-slate-500 text-xs font-bold uppercase tracking-wide">{collection}</p>
-              <h2 className="m-0 mb-2.5 text-lg font-semibold">{`${item_description}`}</h2>
+              <h2 className="m-0 mb-2.5 text-lg font-semibold">{productName}</h2>
               <div className="flex justify-between gap-3 dark:text-zinc-100 text-slate-600 text-sm mb-4">
                 <span>{manufacturer}</span>
                 <span>{code}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <strong className="text-xl">₦{price?.toFixed(2)}</strong>
-               <Link href={id ? `/products/productView/${id}` : '#'}
-               
-               >
-                
-                <button type="button" className="border-none rounded-lg bg-slate-900 text-white px-3.5 py-2.5 font-bold cursor-pointer hover:bg-slate-800 transition-colors">View details</button>
-               </Link>
+                <Link href={id ? `/products/productView/${id}` : '/'} className="rounded-lg bg-slate-900 px-3.5 py-2.5 font-bold text-white transition-colors hover:bg-slate-800">
+                  View details
+                </Link>
                
               </div>
+              <p className={`mt-3 text-sm font-semibold ${(current_stock ?? 0) > 0 ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}`}>
+                {(current_stock ?? 0) > 0 ? `${current_stock} in stock` : 'Out of stock'}
+              </p>
             </div>
           </article>
     )

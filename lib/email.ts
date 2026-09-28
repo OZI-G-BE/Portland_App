@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { withRetry } from "@/lib/retry";
 
 export type OrderEmailData = {
   reference: string;
@@ -24,7 +25,40 @@ function getTransporter() {
     port,
     secure: process.env.SMTP_SECURE === "true",
     auth: { user, pass: password },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 10_000,
   });
+}
+
+async function sendMailWithTimeout(message: Parameters<ReturnType<typeof getTransporter>['sendMail']>[0]) {
+  const transporter = getTransporter();
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10_000);
+
+  try {
+    await withRetry(
+      () =>
+        transporter.sendMail({
+          ...message,
+          headers: {
+            ...(message.headers ?? {}),
+            'x-portland-request': 'transactional-email',
+          },
+        }),
+      {
+        retries: 2,
+        baseDelayMs: 250,
+        shouldRetry: (error) => {
+          const messageText = error instanceof Error ? error.message : String(error);
+          return messageText.includes('ECONNRESET') || messageText.includes('ETIMEDOUT') || messageText.includes('timeout');
+        },
+      },
+    );
+  } finally {
+    clearTimeout(timeoutId);
+    controller.abort();
+  }
 }
 
 export async function sendVerificationEmail(
@@ -37,7 +71,7 @@ export async function sendVerificationEmail(
   verificationUrl.searchParams.set("token", token);
   const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
 
-  await getTransporter().sendMail({
+  await sendMailWithTimeout({
     from,
     to: email,
     subject: "Verify your Portland account",
@@ -56,7 +90,7 @@ export async function sendPasswordResetEmail(
   resetUrl.searchParams.set("token", token);
   const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
 
-  await getTransporter().sendMail({
+  await sendMailWithTimeout({
     from,
     to: email,
     subject: "Reset your Portland password",
@@ -89,7 +123,7 @@ export async function sendOrderEmail(
     currency: order.currency,
   }).format(order.amount);
 
-  await getTransporter().sendMail({
+  await sendMailWithTimeout({
     from,
     to: order.email,
     subject: subjects[event],

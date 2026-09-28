@@ -45,22 +45,8 @@ export default function ProductPage() {
   const handleAddToCart = async () => {
     setIsAdding(true);
 
-    const cartItem = {
-      productId: product.id,
-      name: product.name,
-      price: product.price,
-      image: selectedImage,
-      color: selectedColor,
-      size: selectedSize,
-      quantity: quantity,
-    };
-
-    // Simulate API Call / Cart Context update
-    console.log('Item added to cart:', cartItem);
-    
-    await new Promise((resolve) => setTimeout(resolve, 600)); 
+    await new Promise((resolve) => setTimeout(resolve, 600));
     setIsAdding(false);
-    alert(`${quantity}x ${product.name} (${selectedColor} / ${selectedSize}) added to cart!`);
   };
 
   return (
