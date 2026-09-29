@@ -35,7 +35,7 @@ export default async function ProductPage({params}: ItemProps) {
       <main className="mx-auto max-w-7xl px-4 py-10 text-slate-900 dark:text-slate-100 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-2">
           <ProductGallery
-            src={mainItem.Image_URL}
+            galleryUrls={mainItem.Gallery_URLs}
             alt={`${mainItem.item_description || mainItem.code} product image`}
           />
           <ProductView_CS mainItem={mainItem} productModel="Product" />
@@ -52,7 +52,7 @@ export default async function ProductPage({params}: ItemProps) {
             </div>
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {relatedProducts.map((item) => (
-                <ItemCard key={item.id} id={item.id} collection={item.collection} price={item.price} code={item.code} manufacturer={item.manufacturer.name} item_description={item.item_description} current_stock={item.current_stock} new_stock={item.new_stock} total={item.total} Image_URL={item.Image_URL} />
+                <ItemCard key={item.id} id={item.id} collection={item.collection} price={item.price} code={item.code} manufacturer={item.manufacturer.name} item_description={item.item_description} current_stock={item.current_stock} new_stock={item.new_stock} total={item.total} Image_URL={item.Image_URL} Gallery_URLs={item.Gallery_URLs}/>
               ))}
             </div>
           </section>

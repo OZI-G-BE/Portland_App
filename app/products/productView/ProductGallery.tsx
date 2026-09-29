@@ -3,9 +3,12 @@
 import Image from 'next/image';
 import { useState } from 'react';
 
-export default function ProductGallery({ src, alt }: { src: string | null; alt: string }) {
-  const imageUrl = src?.trim();
-  const hasImage = Boolean(imageUrl && imageUrl !== 'undefined');
+export default function ProductGallery({ galleryUrls, alt }: { galleryUrls: string[] | null | undefined; alt: string }) {
+  const imageUrls = (galleryUrls ?? [])
+    .map((url) => url.trim())
+    .filter((url) => url && url !== 'undefined');
+  const [selectedImage, setSelectedImage] = useState(imageUrls[0] ?? null);
+  const hasImage = Boolean(selectedImage);
   const [isZoomed, setIsZoomed] = useState(false);
 
   return (
@@ -19,7 +22,7 @@ export default function ProductGallery({ src, alt }: { src: string | null; alt: 
       >
         {hasImage ? (
           <Image
-            src={imageUrl!}
+            src={selectedImage!}
             alt={alt}
             fill
             loading="eager"
@@ -34,17 +37,23 @@ export default function ProductGallery({ src, alt }: { src: string | null; alt: 
         )}
       </button>
 
-      {hasImage ? (
+      {imageUrls.length > 0 ? (
         <div className="mt-3 flex gap-3" aria-label="Product image thumbnails">
-          <button
-            type="button"
-            aria-label={`View ${alt}`}
-            aria-pressed="true"
-            onClick={() => setIsZoomed(false)}
-            className="relative aspect-square w-20 overflow-hidden rounded-md border-2 border-cyan-700 bg-white dark:bg-zinc-800"
-          >
-            <Image src={imageUrl!} alt="" fill sizes="80px" className="object-contain p-2" />
-          </button>
+          {imageUrls.map((imageUrl, index) => (
+            <button
+              key={`${imageUrl}-${index}`}
+              type="button"
+              aria-label={`View image ${index + 1} of ${alt}`}
+              aria-pressed={selectedImage === imageUrl}
+              onClick={() => {
+                setSelectedImage(imageUrl);
+                setIsZoomed(false);
+              }}
+              className={`relative aspect-square w-20 overflow-hidden rounded-md border-2 bg-white dark:bg-zinc-800 ${selectedImage === imageUrl ? 'border-cyan-700' : 'border-slate-200 dark:border-zinc-600'}`}
+            >
+              <Image src={imageUrl} alt="" fill sizes="80px" className="object-contain p-2" />
+            </button>
+          ))}
         </div>
       ) : null}
 
@@ -69,7 +78,7 @@ export default function ProductGallery({ src, alt }: { src: string | null; alt: 
             ×
           </button>
           <div className="relative h-[min(85vh,900px)] w-[min(90vw,1100px)]" onClick={(event) => event.stopPropagation()}>
-            <Image src={imageUrl!} alt={alt} fill sizes="90vw" className="object-contain" />
+            <Image src={selectedImage!} alt={alt} fill sizes="90vw" className="object-contain" />
           </div>
         </div>
       ) : null}

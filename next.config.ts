@@ -130,6 +130,12 @@ const nextConfig: NextConfig = {
         port: "",
         pathname: "/4/crop/webp/900/netcat_files/multifile/553/29818/**",
       },
+      {
+        protocol: "https",
+        hostname: "pub-4ba5a18b3b324dc4b84dee724ae4a8c5.r2.dev",
+        port: "",
+        pathname: "/WCs/**",
+      },
     ]
 
   ,

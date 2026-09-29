@@ -11,10 +11,11 @@ type  ItemCardProps = {
    new_stock: number | null;
    total: number | null;
   Image_URL: string | null;
+  Gallery_URLs: string[] | null;
 
 }
 
-export default function ItemCard({ id , collection,  price,  code,   manufacturer, item_description, current_stock, Image_URL }: ItemCardProps) {
+export default function ItemCard({ id , collection,  price,  code,   manufacturer, item_description, current_stock, Image_URL, Gallery_URLs }: ItemCardProps) {
 
   const isValidUrl = Boolean(Image_URL && Image_URL.trim() !== '' && Image_URL.trim() !== 'undefined');
   const productName = item_description || code || 'Product';

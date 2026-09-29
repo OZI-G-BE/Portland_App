@@ -46,6 +46,7 @@ model Product {
   new_stock Int?
   total Int?
   Image_URL String?
+  Gallery_URLs String []
   
   manufacturerId   Int
   manufacturer     manufacturer @relation(fields: [manufacturerId], references: [id])

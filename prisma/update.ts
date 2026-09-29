@@ -24,28 +24,29 @@ type Product_items = {
   category: string|undefined;
 }
 
-function parseCsvFile(filePath: string): Promise<Product_items[]> {
-  return new Promise((resolve, reject) => {
-    const filestream = fs.createReadStream(filePath, 'utf8');
+// function parseCsvFile(filePath: string): Promise<Product_items[]> {
+//   return new Promise((resolve, reject) => {
+//     const filestream = fs.createReadStream(filePath, 'utf8');
 
-    Papa.parse<Product_items>(filestream, {
-      header: true,
-      skipEmptyLines: true,
-      dynamicTyping: true,
-       transformHeader: function(header) {
-    return header.trim(); // Removes accidental spaces
-  },
-      complete: (results) => {
-        resolve(results.data); // Resolves the promise with the array
-      },
-      error: (error) => {
-        reject(error); // Catches file system errors
-      }
-    });
-  });
-}
+//     Papa.parse<Product_items>(filestream, {
+//       header: true,
+//       skipEmptyLines: true,
+//       dynamicTyping: true,
+//        transformHeader: function(header) {
+//     return header.trim(); // Removes accidental spaces
+//   },
+//       complete: (results) => {
+//         resolve(results.data); // Resolves the promise with the array
+//       },
+//       error: (error) => {
+//         reject(error); // Catches file system errors
+//       }
+//     });
+//   });
+// }
 
 async function main() {
+
   try {
 
 
@@ -54,42 +55,52 @@ async function main() {
     console.log('updating database...');
 
 
-const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - ALCA PLAST.csv';
-const productItemsData = await parseCsvFile(csvFilePath);
+// const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - ALCA PLAST.csv';
+// const productItemsData = await parseCsvFile(csvFilePath);
 
-for (const [index, item] of productItemsData.entries()) {
+// for (const [index, item] of productItemsData.entries()) {
 
-  if (!item.code) {
-    console.warn('Skipping item with missing or undefined Code');
-    continue;
-  }
+//   if (!item.code) {
+//     console.warn('Skipping item with missing or undefined Code');
+//     continue;
+//   }
 
-  const validated = validateInventoryImportRow(item, index + 2);
+//   const validated = validateInventoryImportRow(item, index + 2);
 
-    const category = await prisma.category.findUnique({ where: { name: validated.category } });
-    if (!category) {
-      console.warn(`Skipping ${validated.code}: category ${validated.category} does not exist`);
-      continue;
-    }
+//     const category = await prisma.category.findUnique({ where: { name: validated.category } });
+//     if (!category) {
+//       console.warn(`Skipping ${validated.code}: category ${validated.category} does not exist`);
+//       continue;
+//     }
 
-    const result = await prisma.product.updateMany({
-        where:{
-            code:validated.code
-        },
-      data: { 
-        categoryId: category.id,
+const products = await prisma.product.findMany({
+      select: {
+        id: true,
+        Image_URL: true,
+        Gallery_URLs: true,
       },
     });
+    const updatePromises = products.map((product) => {
+      const hasNoArray = !product.Gallery_URLs || !Array.isArray(product.Gallery_URLs);
+      return prisma.product.update({
+        where: { id: product.id },
+        data: {  
+          Gallery_URLs: { set: product.Image_URL ? [product.Image_URL] : [] }  // Safe initialization: creates the array from scratch
+        }
+      })
+    });
 
-  console.log(`Updated ${result.count} product(s) with code: ${validated.code} to category ${validated.category}`);
+  const result = await Promise.all(updatePromises);
+  console.log(`Updated ${result.length} product(s) with Image_URL`);
 
-    
-  }} catch (e) {
+  }
+  catch (e) {
     console.error(e);
     process.exit(1);
   } finally {
     await prisma.$disconnect();
   }
-
 }
+
+
 main();
