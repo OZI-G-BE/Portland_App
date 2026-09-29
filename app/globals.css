@@ -5,6 +5,9 @@
   --foreground: #171717;
 }
 
+/* Tailwind CSS v4 theme directive; some CSS validators do not recognize it. */
+/* Tailwind CSS v4 directive; recognized by Tailwind/PostCSS. */
+/* stylelint-disable-next-line at-rule-no-unknown */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -34,14 +37,12 @@ body {
   display: none;
 }
 
-.products-dropdown:hover > .products-menu,
-.products-dropdown:focus-within > .products-menu,
 .products-dropdown[open] > .products-menu {
   display: block;
 }
 
 @media (max-width: 639px) {
-  .products-dropdown[open] > .products-menu {
+  .products-dropdown > .products-menu {
     position: fixed;
     left: 0.75rem;
     right: 0.75rem;
