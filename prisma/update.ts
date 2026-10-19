@@ -3,7 +3,6 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import Papa from 'papaparse';
 import fs from 'node:fs';
 import 'dotenv/config';
-import { validateInventoryImportRow } from '@/lib/inventory';
 // import {  } from '@prisma/client';
 
 const prisma = new PrismaClient({
@@ -24,26 +23,30 @@ type Product_items = {
   category: string|undefined;
 }
 
-// function parseCsvFile(filePath: string): Promise<Product_items[]> {
-//   return new Promise((resolve, reject) => {
-//     const filestream = fs.createReadStream(filePath, 'utf8');
+function parseCsvFile(filePath: string): Promise<Product_items[]> {
+  return new Promise((resolve, reject) => {
+    const filestream = fs.createReadStream(filePath, 'utf8');
 
-//     Papa.parse<Product_items>(filestream, {
-//       header: true,
-//       skipEmptyLines: true,
-//       dynamicTyping: true,
-//        transformHeader: function(header) {
-//     return header.trim(); // Removes accidental spaces
-//   },
-//       complete: (results) => {
-//         resolve(results.data); // Resolves the promise with the array
-//       },
-//       error: (error) => {
-//         reject(error); // Catches file system errors
-//       }
-//     });
-//   });
-// }
+    Papa.parse<Product_items>(filestream, {
+      header: true,
+      skipEmptyLines: true,
+      dynamicTyping: (field) => field !== 'code',
+      transformHeader: (header) => header.trim(),
+      complete: (results) => {
+        if (results.errors.length > 0) {
+          reject(new Error(
+            `CSV parsing failed: ${results.errors.map((error) => error.message).join('; ')}`,
+          ));
+          return;
+        }
+        resolve(results.data);
+      },
+      error: reject,
+    });
+
+    filestream.on('error', reject);
+  });
+}
 
 async function main() {
 
@@ -55,48 +58,58 @@ async function main() {
     console.log('updating database...');
 
 
-// const csvFilePath = 'prisma\\csv\\Inventory for Portland Bathrooms (Current) - ALCA PLAST.csv';
-// const productItemsData = await parseCsvFile(csvFilePath);
+const csvFilePath = 'prisma\\csv\\complete csvs\\ALCA ITEMS.csv';
+const productItemsData = await parseCsvFile(csvFilePath);
 
-// for (const [index, item] of productItemsData.entries()) {
+for (const item of productItemsData) {
+  if (!item.code) {
+    console.warn('Skipping item with missing or empty Code');
+    continue;
+  }
 
-//   if (!item.code) {
-//     console.warn('Skipping item with missing or undefined Code');
-//     continue;
-//   }
+  const result = await prisma.product.updateMany({
+    where: { code: item.code },
+    data: {
+      price: item.price,
+      total: item.total,
+    },
+  });
 
-//   const validated = validateInventoryImportRow(item, index + 2);
+  if (result.count === 0) {
+    console.warn(`No product found with code ${item.code}`);
+    continue;
+  }
 
-//     const category = await prisma.category.findUnique({ where: { name: validated.category } });
-//     if (!category) {
-//       console.warn(`Skipping ${validated.code}: category ${validated.category} does not exist`);
-//       continue;
-//     }
+  console.log(`Updated ${result.count} product(s) with code ${item.code} to total ${item.total} and price ${item.price}`);
+}
 
-const products = await prisma.product.findMany({
-      select: {
-        id: true,
-        Image_URL: true,
-        Gallery_URLs: true,
-      },
-    });
-    const updatePromises = products.map((product) => {
-      const hasNoArray = !product.Gallery_URLs || !Array.isArray(product.Gallery_URLs);
-      return prisma.product.update({
-        where: { id: product.id },
-        data: {  
-          Gallery_URLs: { set: product.Image_URL ? [product.Image_URL] : [] }  // Safe initialization: creates the array from scratch
-        }
-      })
-    });
 
-  const result = await Promise.all(updatePromises);
-  console.log(`Updated ${result.length} product(s) with Image_URL`);
+// const products = await prisma.product.findMany({
+//       select: {
+//         id: true,
+//         code: true,
+//         price: true,
+//       },
+// });
+
+
+    // const updatePromises = products.map((product) => {
+    //
+
+    //   return prisma.product.update({
+    //     where: { id: product.id },
+    //     data: {
+    //       Gallery_URLs: { set: product.Image_URL ? [product.Image_URL] : [] }  // Safe initialization: creates the array from scratch
+    //     }
+    //   })
+    // });
+
+  // const result = await Promise.all(updatePromises);
 
   }
   catch (e) {
     console.error(e);
-    process.exit(1);
+    process.exitCode = 1;
   } finally {
     await prisma.$disconnect();
   }
