@@ -10,6 +10,18 @@ export type OrderEmailData = {
   status: string;
 };
 
+export type OrderRequestNotificationData = {
+  reference: string;
+  orderId: number;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string | null;
+  deliveryAddress: string;
+  amount: number;
+  currency: string;
+  items: Array<{ name: string; quantity: number; unitPrice: number }>;
+};
+
 function getTransporter() {
   const host = process.env.SMTP_HOST;
   const port = Number(process.env.SMTP_PORT || "587");
@@ -130,6 +142,54 @@ export async function sendOrderEmail(
     text: `Hi ${order.customerName},\n\n${messages[event]}\n\nReference: ${order.reference}\nTotal: ${amount}\nStatus: ${order.status}`,
     html: `<p>Hi ${order.customerName},</p><p>${messages[event]}</p><p><strong>Reference:</strong> ${order.reference}<br><strong>Total:</strong> ${amount}<br><strong>Status:</strong> ${order.status}</p>`,
   });
+}
+
+export async function sendOrderRequestNotification(
+  adminEmails: string[],
+  request: OrderRequestNotificationData,
+) {
+  const from = process.env.EMAIL_FROM || process.env.SMTP_USER;
+  const amount = new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: request.currency,
+  }).format(request.amount);
+  const items = request.items
+    .map((item) => `- ${item.name} x${item.quantity} @ ${new Intl.NumberFormat("en-NG", {
+      style: "currency",
+      currency: request.currency,
+    }).format(item.unitPrice)}`)
+    .join("\n");
+
+  const results = await Promise.allSettled(
+    adminEmails.map((email) =>
+      sendMailWithTimeout({
+        from,
+        to: email,
+        subject: `New order request ${request.reference}`,
+        text: [
+          "A customer submitted a new order request.",
+          "",
+          `Reference: ${request.reference}`,
+          `Admin order ID: ${request.orderId}`,
+          `Customer: ${request.customerName}`,
+          `Email: ${request.customerEmail}`,
+          `Phone: ${request.customerPhone || "Not provided"}`,
+          `Delivery address: ${request.deliveryAddress}`,
+          `Estimated total: ${amount}`,
+          "",
+          "Requested items:",
+          items,
+          "",
+          "Review this request in the admin dashboard.",
+        ].join("\n"),
+      }),
+    ),
+  );
+
+  return {
+    sentCount: results.filter((result) => result.status === "fulfilled").length,
+    failedCount: results.filter((result) => result.status === "rejected").length,
+  };
 }
 
 export async function sendTransactionalEmail(

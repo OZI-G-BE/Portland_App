@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
-import { sendTransactionalEmail } from "@/lib/email";
+import { sendOrderRequestNotification, sendTransactionalEmail } from "@/lib/email";
 import { CART_COOKIE, resolveCart } from "@/lib/cart";
 import { prisma } from "@/lib/prisma";
 
@@ -109,9 +109,51 @@ export async function submitOrderRequest(
   revalidatePath("/orders");
   revalidatePath("/admin");
 
+  let notificationFailed = false;
+  try {
+    const admins = await prisma.user.findMany({
+      where: { role: "admin" },
+      select: { email: true },
+    });
+    if (admins.length === 0) {
+      notificationFailed = true;
+      console.error("Order request notification skipped: no admin accounts are configured.");
+    } else {
+      const notification = await sendOrderRequestNotification(
+        admins.map((admin) => admin.email),
+        {
+          reference: order.reference,
+          orderId: order.id,
+          customerName: name,
+          customerEmail: user.email,
+          customerPhone: phone || null,
+          deliveryAddress: address,
+          amount,
+          currency: order.currency,
+          items: cart.map(({ name: itemName, quantity, price }) => ({
+            name: itemName,
+            quantity,
+            unitPrice: price,
+          })),
+        },
+      );
+      if (notification.failedCount > 0) {
+        notificationFailed = true;
+        console.error(
+          `Order request notification failed for ${notification.failedCount} of ${admins.length} admin(s).`,
+        );
+      }
+    }
+  } catch (error) {
+    notificationFailed = true;
+    console.error("Unable to notify admins about order request:", error);
+  }
+
   return {
     success: true,
-    message: "Your request has been submitted. We’ll contact you to confirm availability and final costs.",
+    message: notificationFailed
+      ? "Your request was submitted, but our team could not be notified automatically. Please contact us with your reference."
+      : "Your request has been submitted. We’ll contact you to confirm availability and final costs.",
     reference: order.reference,
   };
 }
