@@ -8,21 +8,26 @@ const initialState: OrderCustomerActionState = { success: false, message: "" };
 export function OrderActions({ orderId, status }: { orderId: number; status: string }) {
   const [cancelState, cancelAction, cancelPending] = useActionState(cancelCustomerOrder, initialState);
   const [supportState, supportAction, supportPending] = useActionState(requestOrderSupport, initialState);
-  const canCancel = ["PAID", "PROCESSING"].includes(status.toUpperCase());
+  const isRequest = status.toUpperCase() === "REQUESTED";
+  const canCancel = isRequest || ["PAID", "PROCESSING"].includes(status.toUpperCase());
   const canContactSupport = !["CANCELLED", "REFUNDED", "CHARGEBACK"].includes(status.toUpperCase());
 
   return (
     <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
       <h2 className="text-lg font-bold">Order help</h2>
       <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-        Cancellation is available before dispatch. For shipped or completed orders, contact support instead.
+        {isRequest
+          ? "You can cancel this request at any time before our team responds."
+          : "Cancellation is available before dispatch. For shipped or completed orders, contact support instead."}
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
-        <a href={`/api/orders/${orderId}/invoice`} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-400 px-4 py-2 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-zinc-800">
-          Print invoice
-        </a>
+        {!isRequest ? (
+          <a href={`/api/orders/${orderId}/invoice`} target="_blank" rel="noreferrer" className="rounded-lg border border-slate-400 px-4 py-2 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-zinc-800">
+            Print invoice
+          </a>
+        ) : null}
         {canCancel ? (
-          <form action={cancelAction} onSubmit={(event) => { if (!window.confirm("Cancel this order and release its stock?")) event.preventDefault(); }}>
+          <form action={cancelAction} onSubmit={(event) => { if (!window.confirm(isRequest ? "Cancel this order request?" : "Cancel this order and release its stock?")) event.preventDefault(); }}>
             <input type="hidden" name="orderId" value={orderId} />
             <button disabled={cancelPending} className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
               {cancelPending ? "Cancelling..." : "Cancel order"}

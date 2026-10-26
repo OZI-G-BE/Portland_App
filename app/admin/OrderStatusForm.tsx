@@ -32,6 +32,7 @@ export function OrderStatusForm({ orderId, currentStatus }: OrderStatusFormProps
           disabled={isPending}
           className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs dark:border-zinc-600 dark:bg-zinc-800"
         >
+          <option value="REQUESTED">Request received</option>
           <option value="PAID">Paid</option>
           <option value="PROCESSING">Processing</option>
           <option value="SHIPPED">Shipped</option>

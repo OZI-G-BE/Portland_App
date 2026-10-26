@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
 
 const allowedStatuses = new Set([
+  "REQUESTED",
   "PAID",
   "PROCESSING",
   "SHIPPED",

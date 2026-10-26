@@ -127,7 +127,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
                 <h2 className="text-xl font-bold">Order activity</h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Recent customer purchases and fulfilment status.</p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Recent customer requests, purchases, and fulfilment status.</p>
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400">{totalOrders} total orders</div>
             </div>
@@ -135,6 +135,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <input name="q" defaultValue={params.q || ""} placeholder="Search order, customer, address" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-800" />
               <select name="status" defaultValue={params.status || "ALL"} className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-zinc-600 dark:bg-zinc-800">
                 <option value="ALL">All statuses</option>
+                <option value="REQUESTED">Request received</option>
                 <option value="PAID">Paid</option>
                 <option value="PROCESSING">Processing</option>
                 <option value="SHIPPED">Shipped</option>
@@ -158,7 +159,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <>
                 <table className="w-full min-w-180 text-left text-sm">
                   <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-zinc-800 dark:text-slate-400">
-                    <tr><th className="px-5 py-3">Order</th><th className="px-5 py-3">Customer</th><th className="px-5 py-3">Delivery address</th><th className="px-5 py-3">Amount</th><th className="px-5 py-3">Date</th><th className="px-5 py-3">Status</th></tr>
+                    <tr><th className="px-5 py-3">Order</th><th className="px-5 py-3">Customer</th><th className="px-5 py-3">Delivery address</th><th className="px-5 py-3">Amount / estimate</th><th className="px-5 py-3">Date</th><th className="px-5 py-3">Status</th></tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-zinc-800">
                     {orders.map((order) => (

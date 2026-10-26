@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma';
 import { OrderActions } from '@/app/orders/OrderActions';
 
 const statusLabels: Record<string, string> = {
+  REQUESTED: 'Request received',
   PAID: 'Payment confirmed',
   PROCESSING: 'Being prepared',
   SHIPPED: 'Shipped',
@@ -101,11 +102,11 @@ export default async function CustomerOrderDetailPage({ params }: { params: Prom
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-          <h2 className="text-lg font-bold">Payment</h2>
+          <h2 className="text-lg font-bold">{order.status.toUpperCase() === 'REQUESTED' ? 'Request summary' : 'Payment'}</h2>
           <dl className="mt-4 space-y-3 text-sm">
             <div><dt className="text-slate-500">Reference</dt><dd className="break-all font-medium">{order.reference}</dd></div>
             <div><dt className="text-slate-500">Status</dt><dd className="font-medium">{statusLabels[order.status.toUpperCase()] || order.status}</dd></div>
-            <div><dt className="text-slate-500">Total</dt><dd className="font-bold">{formatAmount(order.amount, order.currency)}</dd></div>
+            <div><dt className="text-slate-500">{order.status.toUpperCase() === 'REQUESTED' ? 'Estimated total' : 'Total'}</dt><dd className="font-bold">{formatAmount(order.amount, order.currency)}</dd></div>
           </dl>
         </section>
       </div>

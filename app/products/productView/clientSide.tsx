@@ -64,7 +64,7 @@ productModel: string;
         quantity,
       });
 
-      setStatusMessage({ text: `${quantity}x ${productName} added to cart.`, tone: 'success' });
+      setStatusMessage({ text: `${quantity}x ${productName} added to your request.`, tone: 'success' });
     } catch (error) {
       console.error('Failed to add item to cart:', error);
       setStatusMessage({
@@ -109,7 +109,7 @@ productModel: string;
               {productName}
             </h1>
             <p className="mt-4 text-3xl font-semibold text-slate-900 dark:text-slate-100">
-              ₦{(productPrice * quantity).toFixed(2)}
+              ₦{(productPrice * quantity).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </p>
             <p className="mt-6 text-base leading-relaxed text-slate-700 dark:text-slate-100">
               {mainItem.item_description || productName}
@@ -165,7 +165,7 @@ productModel: string;
               </button>
             </div>
 
-            {/* Add to Cart Button */}
+            {/* Add to Request Button */}
             <div className="flex flex-1 gap-3">
             <button
               type="button"
@@ -176,7 +176,7 @@ productModel: string;
               {isAdding ? (
                 <div className="h-5 w-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
-                stockCount === 0 ? 'Out of stock' : 'Add to Cart'
+                stockCount === 0 ? 'Out of stock' : 'Add to request'
               )}
             </button>
             <button

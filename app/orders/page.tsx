@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const statusLabels: Record<string, string> = {
+  REQUESTED: "Request received",
   PAID: "Payment confirmed",
   PROCESSING: "Being prepared",
   SHIPPED: "Shipped",
@@ -55,7 +56,7 @@ export default async function OrdersPage({ searchParams }: { searchParams?: Prom
         </p>
         <h1 className="mt-2 text-3xl font-bold">Track your orders</h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Follow payment, preparation, shipping, and completion updates.
+          Follow your order requests, payment, preparation, shipping, and completion updates.
         </p>
       </div>
 
@@ -75,7 +76,7 @@ export default async function OrdersPage({ searchParams }: { searchParams?: Prom
       {!customer || filteredOrders.length === 0 ? (
         <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center dark:border-zinc-700 dark:bg-zinc-900">
           <p className="text-lg font-medium">{customer && customer.orders.length > 0 ? "No matching orders were found." : "You have no orders yet."}</p>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Completed purchases will appear here.</p>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">Your submitted requests and orders will appear here.</p>
         </div>
       ) : (
         <div className="mt-8 space-y-5">
@@ -108,7 +109,7 @@ export default async function OrdersPage({ searchParams }: { searchParams?: Prom
                     ))}
                   </div>
                   <div className="mt-4 flex justify-between border-t border-slate-100 pt-3 font-bold dark:border-zinc-800">
-                    <span>Total</span>
+                    <span>{status === "REQUESTED" ? "Estimated total" : "Total"}</span>
                     <span>{formatAmount(order.amount, order.currency)}</span>
                   </div>
                 </div>

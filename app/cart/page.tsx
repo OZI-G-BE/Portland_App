@@ -2,24 +2,13 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { cookies } from 'next/headers';
 import { getPaystackCurrency } from '@/lib/paystack';
-import { getSession } from '@/lib/auth';
-import { prisma } from '@/lib/prisma';
 import { resolveCart } from '@/lib/cart';
-import PaystackCheckoutButton from '@/app/cart/PaystackCheckoutButton';
 import CartItemControls from '@/app/cart/CartItemControls';
 import ClearCartButton from '@/app/cart/ClearCartButton';
 
 export default async function CartPage() {
   const cookieStore = await cookies();
   const rawCart = cookieStore.get('portland-cart')?.value;
-  const session = await getSession();
-  const user = session
-    ? await prisma.user.findUnique({
-        where: { email: session.email },
-        select: { address: true },
-      })
-    : null;
-
   const resolved = await resolveCart(rawCart);
   const cart = resolved.cart;
 
@@ -41,9 +30,9 @@ export default async function CartPage() {
         <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-cyan-700 dark:text-cyan-300">
-              Cart
+              Order request
             </p>
-            <h1 className="mt-2 text-3xl font-bold">Your order</h1>
+            <h1 className="mt-2 text-3xl font-bold">Your request</h1>
           </div>
 
           {cart.length > 0 ? <ClearCartButton /> : null}
@@ -76,12 +65,12 @@ export default async function CartPage() {
               ) : null}
               {resolved.unavailableProductIds.length > 0 ? (
                 <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
-                  Some products are no longer available and were excluded from checkout.
+                  Some products are no longer available and were excluded from your request.
                 </p>
               ) : null}
               {resolved.overStockProductIds.length > 0 ? (
                 <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800" role="alert">
-                  One or more quantities exceed current stock. Reduce them before paying.
+                  One or more quantities exceed current stock. Reduce them before submitting your request.
                 </p>
               ) : null}
               {cart.map((item) => (
@@ -118,29 +107,27 @@ export default async function CartPage() {
 
               <div className="mt-5 space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-600 dark:text-slate-300">Subtotal</span>
+                  <span className="text-slate-600 dark:text-slate-300">Estimated subtotal</span>
                   <span>{formatAmount(subtotal)}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-600 dark:text-slate-300">Delivery</span>
-                  <span>Free</span>
                 </div>
               </div>
 
               <div className="mt-6 border-t border-slate-200 pt-4 dark:border-zinc-700">
                 <div className="flex items-center justify-between text-lg font-bold">
-                  <span>Total</span>
+                  <span>Estimated total</span>
                   <span>{formatAmount(subtotal)}</span>
                 </div>
               </div>
 
-              <PaystackCheckoutButton
-                cart={cart}
-                currency={currency}
-                subtotal={subtotal}
-                customerEmail={session?.email ?? null}
-                addresses={user?.address ?? []}
-              />
+              <Link
+                href="/cart/request-order"
+                className="mt-6 block w-full rounded-lg bg-cyan-600 px-4 py-3 text-center font-semibold text-white transition hover:bg-cyan-700"
+              >
+                Continue to request
+              </Link>
+              <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
+                No payment is taken when you submit a request. We’ll confirm availability and final costs with you.
+              </p>
             </aside>
           </div>
         )}

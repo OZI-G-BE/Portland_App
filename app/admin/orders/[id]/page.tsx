@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { OrderStatusForm } from "../../OrderStatusForm";
 
 const statusLabels: Record<string, string> = {
+  REQUESTED: "Request received",
   PAID: "Paid",
   PROCESSING: "Processing",
   SHIPPED: "Shipped",
@@ -78,11 +79,11 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
           <p className="mt-4 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">{order.deliveryAddress || "Address not provided"}</p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-          <h2 className="text-lg font-bold">Payment</h2>
+          <h2 className="text-lg font-bold">{status === "REQUESTED" ? "Request summary" : "Payment"}</h2>
           <dl className="mt-4 space-y-3 text-sm">
             <div><dt className="text-slate-500">Reference</dt><dd className="break-all font-medium">{order.reference}</dd></div>
             <div><dt className="text-slate-500">Status</dt><dd className="font-medium">{statusLabels[status] || order.status}</dd></div>
-            <div><dt className="text-slate-500">Total</dt><dd className="font-bold">{formatAmount(order.amount, order.currency)}</dd></div>
+            <div><dt className="text-slate-500">{status === "REQUESTED" ? "Estimated total" : "Total"}</dt><dd className="font-bold">{formatAmount(order.amount, order.currency)}</dd></div>
           </dl>
         </div>
       </section>

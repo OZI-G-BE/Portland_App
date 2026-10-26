@@ -40,7 +40,7 @@ export default function ItemCard({ id , collection,  price,  code,   manufacture
                 <span>{code}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <strong className="text-xl">₦{price?.toFixed(2)}</strong>
+                <strong className="text-xl">₦{price?.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
                 <Link href={id ? `/products/productView/${id}` : '/'} className="rounded-lg bg-slate-900 px-3.5 py-2.5 font-bold text-white transition-colors hover:bg-slate-800">
                   View details
                 </Link>
